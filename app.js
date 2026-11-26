@@ -156,7 +156,7 @@ const ZONES_DOULEUR = ['Épaules', 'Coudes', 'Poignets', 'Dos', 'Genoux', 'Autre
 const PROFILS_DEFAUT = {
   A: { nom: 'Moi', age: 39, taille: 193, poidsDepart: 110, poidsCible: 97, objectif: 'seche', programme: 'split', jours: 5,
     niveaux: { pompes: 7, tractions: 6, dips: 4, jambes: 2, gainage: 3, muscleup: 0 } },
-  B: { nom: 'Mon pote', age: 36, taille: 184, poidsDepart: 83, poidsCible: 80, objectif: 'recompo', programme: 'fullbody', jours: 3,
+  B: { nom: 'Pat', age: 36, taille: 184, poidsDepart: 83, poidsCible: 80, objectif: 'recompo', programme: 'fullbody', jours: 3,
     niveaux: { pompes: 1, tractions: 1, dips: 0, jambes: 0, gainage: 0, muscleup: 0 } },
 };
 const OBJECTIFS = { seche: 'Sèche (perdre du gras, garder le muscle)', recompo: 'Recomposition (bases + un peu de gras en moins)', muscle: 'Prise de muscle' };
@@ -1986,6 +1986,10 @@ async function demarrer() {
     await store.sauver({ id: 'profil-' + p, type: 'profil', profil: p, nom: d.nom, age: d.age, taille: d.taille, poidsDepart: d.poidsDepart,
       poidsCible: d.poidsCible, objectif: d.objectif, programme: d.programme, jours: d.jours, debut: auj() });
   }
+
+  // Renomme l'ancien nom par défaut du profil B
+  const pb = store.get('profil-B');
+  if (pb && pb.nom === 'Mon pote') { pb.nom = 'Pat'; await store.sauver(pb); }
 
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-a]');
