@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'fr.cali.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'fr.cali.app'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.1." + (System.getenv('VERSION_CODE') ?: '1')
+    }
+
+    // Clé de signature fixe : chaque nouvelle version s'installe par-dessus l'ancienne sans perdre les données.
+    signingConfigs {
+        release {
+            storeFile file('cali.keystore')
+            storePassword 'calisthenie2026'
+            keyAlias 'cali'
+            keyPassword 'calisthenie2026'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}

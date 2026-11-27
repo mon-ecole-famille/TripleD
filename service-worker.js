@@ -1,6 +1,6 @@
 /* Cali – service worker : tout est mis en cache pour fonctionner sans Internet.
    Après une modification du code, change le numéro de VERSION pour forcer la mise à jour. */
-const VERSION = 'cali-v1.0.2';
+const VERSION = 'cali-v1.1.0';
 const FICHIERS = [
   './',
   './index.html',

@@ -1095,6 +1095,7 @@ function bilanNutrition(p, d) {
 async function exporter() {
   const contenu = JSON.stringify({ app: 'cali', version: 1, exporte_le: new Date().toISOString(), items: [...store.items.values()] });
   const nom = `cali-${S.profil}-${auj()}.txt`;
+  if (window.CaliAndroid) { window.CaliAndroid.partager(nom, contenu); return; }
   const fichier = new File([contenu], nom, { type: 'text/plain' });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
     try { await navigator.share({ files: [fichier], title: 'Données Cali' }); return; }
@@ -1239,6 +1240,7 @@ function bip(n = 2, freq = 880) {
   if (navigator.vibrate) navigator.vibrate(n > 1 ? [220, 80, 220] : 120);
 }
 async function garderEcran(on) {
+  if (window.CaliAndroid) { window.CaliAndroid.ecran(!!on); return; }
   try {
     if (on && 'wakeLock' in navigator && !S.wakeLock) S.wakeLock = await navigator.wakeLock.request('screen');
     if (!on && S.wakeLock) { await S.wakeLock.release(); S.wakeLock = null; }
@@ -1584,12 +1586,12 @@ function vuePlus() {
       <button class="btn petit" data-a="copier-sql">Copier le script</button></details>
   </div>
 
-  <div class="card">
+  ${window.CaliAndroid ? '' : `<div class="card">
     <div class="label">Rappels</div>
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
-  </div>
-  <p class="muted" style="text-align:center;font-size:13px">Cali v1.0 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  </div>`}
+  <p class="muted" style="text-align:center;font-size:13px">Cali v1.1 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -2011,12 +2013,23 @@ async function demarrer() {
   window.addEventListener('online', syncAuto);
   window.addEventListener('resize', () => { if (S.vue === 'progres') dessinerGraph(); });
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.CaliAndroid) {
     navigator.serviceWorker.register('service-worker.js').catch(() => {});
   }
   rendre();
   rappelCreatine();
   syncAuto();
+}
+
+// Bouton retour Android : renvoie true si l'appli a géré le retour
+if (IS_BROWSER) {
+  window.caliRetour = () => {
+    if (S.run || S.iv) return true; // on ne quitte pas une séance par erreur
+    if (S.fin) { if (S.fin.enregistre) ACTIONS['fin-fermer'](); return true; }
+    if (S.choixMission) { S.choixMission = false; rendreOverlay(); return true; }
+    if (S.vue !== 'accueil') { S.vue = 'accueil'; window.scrollTo(0, 0); rendre(); return true; }
+    return false;
+  };
 }
 
 if (IS_BROWSER) document.addEventListener('DOMContentLoaded', demarrer);
