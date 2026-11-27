@@ -1179,6 +1179,8 @@ const Sync = {
     return { recus, envoyes: aEnvoyer.length };
   },
 };
+// Projet Supabase de la famille (« mes-applis ») : déjà préparé, il ne reste qu'à se connecter.
+const SB_DEFAUT = { url: 'https://xdxrbcgomzrqfuebgnnv.supabase.co', key: 'sb_publishable_NqC4VFUK2CQgmuEE6QZbxg_htM5PQAk' };
 const SQL_SUPABASE = `create table sync_items (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   id text not null,
@@ -1572,8 +1574,8 @@ function vuePlus() {
   <div class="card">
     <div class="label">Synchro Supabase (quand le réseau revient)</div>
     <p class="muted">Facultatif. Créez un seul compte pour vous deux. La synchro se lance seule quand le téléphone retrouve le réseau.</p>
-    <label class="champ">URL du projet</label><input id="sb-url" placeholder="https://xxxx.supabase.co" value="${esc(conf.url || '')}">
-    <label class="champ">Clé publique (anon key)</label><input id="sb-key" value="${esc(conf.key || '')}">
+    <label class="champ">URL du projet</label><input id="sb-url" placeholder="https://xxxx.supabase.co" value="${esc(conf.url || SB_DEFAUT.url)}">
+    <label class="champ">Clé publique (anon key)</label><input id="sb-key" value="${esc(conf.key || SB_DEFAUT.key)}">
     <label class="champ">E-mail</label><input id="sb-email" type="email" value="${esc(conf.email || '')}">
     <label class="champ">Mot de passe</label><input id="sb-pass" type="password" placeholder="${conf.access ? '••••••• (connecté)' : ''}">
     <div class="row2"><button class="btn" data-a="sb-connexion">Se connecter</button><button class="btn primaire" data-a="sb-sync">Synchroniser</button></div>
