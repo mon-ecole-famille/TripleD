@@ -229,3 +229,112 @@ table.duo thead th { border-top: 0; color: var(--texte); }
 pre.code { background: var(--fond); border: 1px solid var(--ligne); border-radius: 12px; padding: 12px; font-size: 12px; overflow-x: auto; white-space: pre; color: #cfe3a0; }
 .ok { color: var(--vert); }
 .ko { color: var(--rouge); }
+
+/* =====================================================================
+   v2 – Nouveau look « night training »
+   ===================================================================== */
+:root {
+  --fond: #06080c;
+  --carte: rgba(22, 29, 38, .78);
+  --carte2: #1a2430;
+  --ligne: rgba(255, 255, 255, .08);
+  --accent: #c8ff2e;
+  --accent2: #2ee6ff;
+  --accent-txt: #071000;
+  --glow: 0 0 0 1px rgba(200, 255, 46, .35), 0 10px 40px -8px rgba(200, 255, 46, .45);
+}
+body {
+  background:
+    radial-gradient(900px 500px at 110% -10%, rgba(46, 230, 255, .14), transparent 60%),
+    radial-gradient(800px 600px at -20% 10%, rgba(200, 255, 46, .10), transparent 60%),
+    var(--fond);
+  background-attachment: fixed;
+}
+h1 { font-size: 36px; font-weight: 900; letter-spacing: -.03em; }
+.hello h1 { background: linear-gradient(90deg, #fff 30%, var(--accent) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand { font-size: 24px; font-style: italic; letter-spacing: .02em; }
+.brand span { color: var(--accent2); text-shadow: 0 0 14px var(--accent2); }
+.top { background: rgba(6, 8, 12, .72); border-bottom: 1px solid var(--ligne); }
+.card {
+  background: linear-gradient(180deg, rgba(30, 40, 52, .72), rgba(16, 21, 28, .82));
+  border: 1px solid var(--ligne);
+  border-radius: 22px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 20px 40px -24px rgba(0, 0, 0, .8);
+  backdrop-filter: blur(6px);
+}
+.card.hero {
+  position: relative; overflow: hidden;
+  background: linear-gradient(140deg, rgba(200, 255, 46, .22) 0%, rgba(46, 230, 255, .10) 45%, rgba(16, 21, 28, .9) 75%);
+  border-color: rgba(200, 255, 46, .3);
+}
+.card.hero::after {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 255, 46, .35), transparent 70%); pointer-events: none;
+}
+.card.hero h2 { font-size: 34px; font-weight: 900; font-style: italic; }
+.btn { border-radius: 16px; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+.btn.primaire {
+  background: linear-gradient(135deg, #e4ff6a, var(--accent) 45%, #8ee000);
+  color: var(--accent-txt); border: 0; box-shadow: var(--glow); font-weight: 900;
+}
+.btn:disabled { opacity: .5; }
+.chip { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
+.chip.actif { background: var(--accent); color: var(--accent-txt); box-shadow: 0 0 18px -4px var(--accent); }
+.echelle button.actif { box-shadow: 0 0 18px -4px var(--accent); }
+.barre { background: rgba(255, 255, 255, .06); }
+.barre > i { background: linear-gradient(90deg, var(--accent2), var(--accent)); box-shadow: 0 0 12px rgba(200, 255, 46, .6); }
+.barre.bleu > i { background: linear-gradient(90deg, #2e7bff, var(--accent2)); box-shadow: 0 0 12px rgba(46, 230, 255, .6); }
+.anneau circle:last-child { filter: drop-shadow(0 0 6px rgba(200, 255, 46, .7)); }
+.nav { background: rgba(6, 8, 12, .82); border-top: 1px solid var(--ligne); }
+.nav button.actif { color: var(--accent); }
+.nav button.actif svg { filter: drop-shadow(0 0 8px rgba(200, 255, 46, .8)); }
+.switch { background: rgba(255, 255, 255, .06); }
+.switch button.actif { box-shadow: 0 0 16px -2px var(--accent); }
+
+/* Écrans de séance */
+.overlay, .timer {
+  background:
+    radial-gradient(600px 400px at 50% 0%, rgba(200, 255, 46, .12), transparent 70%),
+    radial-gradient(500px 400px at 50% 100%, rgba(46, 230, 255, .10), transparent 70%),
+    #05070a;
+}
+.run-nom { font-size: 32px; font-weight: 900; font-style: italic; letter-spacing: -.02em; }
+.stepper button { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
+.stepper .val { text-shadow: 0 0 30px rgba(200, 255, 46, .35); }
+.serie.faite { box-shadow: 0 0 14px -4px var(--vert); }
+.serie.cours { box-shadow: 0 0 14px -4px var(--accent); }
+.phase.travail { box-shadow: 0 0 20px -4px var(--accent); }
+.phase.repos { color: var(--accent2); border: 1px solid rgba(46, 230, 255, .4); background: rgba(46, 230, 255, .08); }
+
+/* Anneau du compte à rebours */
+.ring { position: relative; width: min(62vw, 250px); aspect-ratio: 1; margin: 10px auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(255, 255, 255, .07); stroke-width: 12; }
+.ring-fg { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 10px rgba(200, 255, 46, .8)); transition: stroke-dashoffset .25s linear; }
+.ring.repos .ring-fg { stroke: var(--accent2); filter: drop-shadow(0 0 10px rgba(46, 230, 255, .8)); }
+.ring .compte { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: clamp(56px, 18vw, 88px); }
+
+/* Mini-animation des exercices */
+.demo { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px auto 0; width: 100%; max-width: 360px; }
+.demo svg.anim {
+  width: 100%; max-width: 240px; aspect-ratio: 3 / 2;
+  background: radial-gradient(circle at 50% 60%, rgba(200, 255, 46, .08), transparent 70%);
+  border-radius: 18px; border: 1px solid rgba(255, 255, 255, .06);
+}
+.timer .demo svg.anim, .ring + .demo svg.anim { max-width: 170px; }
+svg.anim .mb { fill: none; stroke: var(--accent); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(200, 255, 46, .7)); }
+svg.anim .tete { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(200, 255, 46, .8)); }
+svg.anim .pr { fill: none; stroke: rgba(46, 230, 255, .55); stroke-width: 2; stroke-linecap: round; }
+svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
+.tips { list-style: none; padding: 0; margin: 0; text-align: left; font-size: 14px; color: var(--doux); }
+.tips li { padding-left: 18px; position: relative; margin: 2px 0; }
+.tips li::before { content: "›"; position: absolute; left: 4px; color: var(--accent); font-weight: 900; }
+
+/* Garmin */
+.garmin { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 90, 95, .07); border: 1px solid rgba(255, 90, 95, .25); font-size: 14px; }
+.garmin b { color: #ff7b7f; }
+.spark { width: 100%; height: 44px; margin-top: 6px; }
+.spark polyline { fill: none; stroke: #ff5a5f; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(255, 90, 95, .7)); }
+.garmin-btn { width: 100%; margin-top: 8px; color: #ff8a8e; border-color: rgba(255, 90, 95, .35); }
+
+@media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }

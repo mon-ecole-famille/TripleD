@@ -172,6 +172,111 @@ const ETIREMENTS = [
   ['Cobra (abdos et hanches)', 30],
 ];
 
+/* Mini-animations : silhouettes en 2 positions, interpolées en boucle.
+   Points : e épaule, c coude, m main, h hanche, g genou, p pied (+ c2, m2, g2, p2 pour le 2e membre). */
+const POSES = {
+  pompe: { props: 'sol', a: { e: [90, 44], c: [90, 57], m: [90, 70], h: [55, 55], g: [38, 62], p: [20, 70] }, b: { e: [90, 62], c: [79, 59], m: [90, 70], h: [55, 64], g: [38, 67], p: [20, 70] },
+    tips: ['Corps gainé, aligné de la tête aux pieds', 'Coudes à 45°, pas écartés', 'Poitrine près du sol, puis pousse fort'] },
+  traction: { props: 'barre', a: { e: [60, 31], c: [52, 21], m: [47, 10], c2: [68, 21], m2: [73, 10], h: [60, 53], g: [57, 63], p: [56, 73], g2: [63, 63], p2: [64, 73] }, b: { e: [60, 20], c: [47, 23], m: [47, 10], c2: [73, 23], m2: [73, 10], h: [60, 42], g: [57, 52], p: [56, 62], g2: [63, 52], p2: [64, 62] },
+    tips: ['Pars bras tendus, épaules engagées', 'Tire les coudes vers les hanches', 'Menton au-dessus de la barre, descente contrôlée'] },
+  suspension: { props: 'barre', a: { e: [60, 31], c: [52, 21], m: [47, 10], c2: [68, 21], m2: [73, 10], h: [60, 53], g: [57, 63], p: [56, 73], g2: [63, 63], p2: [64, 73] }, b: { e: [60, 29], c: [52, 20], m: [47, 10], c2: [68, 20], m2: [73, 10], h: [60, 51], g: [57, 61], p: [56, 71], g2: [63, 61], p2: [64, 71] }, lent: 1,
+    tips: ['Épaules tirées vers le bas, loin des oreilles', 'Abdos serrés, pas de balancier', 'Respire calmement'] },
+  australienne: { props: 'barrebasse', a: { e: [85, 53], c: [85, 43], m: [85, 32], h: [52, 62], g: [33, 66], p: [15, 70] }, b: { e: [82, 38], c: [72, 40], m: [85, 32], h: [50, 52], g: [32, 62], p: [15, 70] },
+    tips: ['Corps droit comme une planche', 'Tire la poitrine vers la barre', 'Serre les omoplates en haut'] },
+  dips: { props: 'paralleles', a: { e: [60, 21], c: [60, 29], m: [60, 37], h: [60, 48], g: [67, 58], p: [60, 67] }, b: { e: [62, 34], c: [48, 31], m: [60, 37], h: [62, 59], g: [69, 68], p: [62, 76] },
+    tips: ['Buste légèrement penché en avant', 'Descends jusqu’à 90° aux coudes', 'Pousse jusqu’à bras tendus'] },
+  squat: { props: 'sol', a: { e: [60, 24], c: [70, 30], m: [80, 30], h: [60, 46], g: [62, 59], p: [58, 72] }, b: { e: [67, 40], c: [77, 40], m: [87, 40], h: [47, 56], g: [66, 58], p: [58, 72] },
+    tips: ['Pieds largeur d’épaules', 'Fesses en arrière, dos droit', 'Genoux dans l’axe des pieds'] },
+  fente: { props: 'sol', a: { e: [60, 24], c: [60, 35], m: [60, 45], h: [60, 46], g: [68, 59], p: [70, 72], g2: [52, 59], p2: [45, 72] }, b: { e: [60, 36], c: [60, 47], m: [60, 57], h: [60, 58], g: [74, 58], p: [74, 72], g2: [50, 70], p2: [36, 72] },
+    tips: ['Grand pas, buste droit', 'Genou arrière frôle le sol', 'Pousse sur le talon avant pour remonter'] },
+  pistol: { props: 'sol', a: { e: [60, 24], c: [70, 30], m: [80, 30], h: [60, 46], g: [62, 59], p: [58, 72], g2: [66, 58], p2: [72, 70] }, b: { e: [67, 44], c: [79, 42], m: [91, 42], h: [52, 62], g: [66, 62], p: [58, 72], g2: [76, 62], p2: [94, 62] },
+    tips: ['Talon d’appui collé au sol', 'Bras devant pour l’équilibre', 'Descente lente et contrôlée'] },
+  planche: { props: 'sol', a: { e: [88, 60], c: [88, 70], m: [100, 70], h: [55, 60], g: [38, 65], p: [20, 70] }, b: { e: [88, 59], c: [88, 70], m: [100, 70], h: [55, 58], g: [38, 64], p: [20, 70] }, lent: 1,
+    tips: ['Fesses alignées, ni hautes ni basses', 'Serre abdos et fessiers', 'Respire sans bloquer'] },
+  lateral: { props: 'sol', a: { e: [30, 56], c: [30, 70], m: [40, 70], h: [60, 64], g: [80, 68], p: [100, 70] }, b: { e: [30, 55], c: [30, 70], m: [40, 70], h: [60, 59], g: [80, 66], p: [100, 70] }, lent: 1,
+    tips: ['Coude sous l’épaule', 'Hanches hautes, corps aligné', 'Ne laisse pas le bassin tomber'] },
+  hollow: { props: 'sol', a: { e: [50, 63], c: [35, 59], m: [22, 56], h: [70, 68], g: [85, 64], p: [100, 60] }, b: { e: [50, 60], c: [35, 55], m: [22, 51], h: [70, 68], g: [85, 61], p: [100, 56] }, lent: 1,
+    tips: ['Bas du dos plaqué au sol', 'Épaules et jambes décollées', 'Plie les genoux si c’est trop dur'] },
+  lsit: { props: 'sol', a: { e: [50, 40], c: [50, 53], m: [50, 67], h: [50, 61], g: [70, 61], p: [90, 61] }, b: { e: [50, 38], c: [50, 52], m: [50, 67], h: [50, 58], g: [70, 57], p: [90, 56] }, lent: 1,
+    tips: ['Bras tendus, épaules basses', 'Pousse fort dans le sol', 'Jambes tendues, pointes de pieds'] },
+  crunch: { props: 'sol', a: { e: [40, 66], c: [50, 65], m: [58, 64], h: [62, 69], g: [74, 56], p: [86, 70] }, b: { e: [49, 55], c: [58, 54], m: [67, 53], h: [62, 69], g: [74, 56], p: [86, 70] },
+    tips: ['Décolle les épaules, pas la nuque', 'Expire en montant', 'Redescends lentement'] },
+  releve: { props: 'sol', a: { e: [40, 68], c: [50, 70], m: [60, 70], h: [62, 69], g: [78, 68], p: [95, 68] }, b: { e: [40, 68], c: [50, 70], m: [60, 70], h: [62, 69], g: [66, 52], p: [70, 35] },
+    tips: ['Bas du dos collé au sol', 'Monte les jambes sans élan', 'Descends sans toucher le sol'] },
+  deadbug: { props: 'sol', a: { e: [40, 66], c: [42, 53], m: [44, 41], h: [62, 66], g: [66, 52], p: [77, 52] }, b: { e: [40, 66], c: [30, 61], m: [19, 63], h: [62, 66], g: [75, 60], p: [92, 63] },
+    tips: ['Dos plaqué au sol en permanence', 'Bras et jambe opposés', 'Mouvement lent, souffle long'] },
+  twist: { props: 'sol', a: { e: [52, 44], c: [62, 52], m: [72, 56], h: [60, 64], g: [75, 54], p: [87, 60] }, b: { e: [52, 44], c: [46, 54], m: [42, 60], h: [60, 64], g: [75, 54], p: [87, 60] },
+    tips: ['Buste incliné, dos droit', 'Tourne les épaules, pas seulement les bras', 'Pieds décollés si possible'] },
+  pont: { props: 'sol', a: { e: [35, 68], c: [45, 70], m: [55, 70], h: [60, 69], g: [72, 56], p: [82, 70] }, b: { e: [35, 68], c: [45, 70], m: [55, 70], h: [60, 56], g: [74, 52], p: [82, 70] },
+    tips: ['Pousse dans le talon', 'Serre les fessiers en haut', 'Ne cambre pas le bas du dos'] },
+  nordic: { props: 'sol', a: { e: [52, 27], c: [56, 37], m: [60, 46], h: [48, 49], g: [40, 70], p: [20, 70] }, b: { e: [76, 47], c: [80, 57], m: [86, 64], h: [58, 58], g: [40, 70], p: [20, 70] }, lent: 1,
+    tips: ['Pieds bloqués sous un support', 'Corps droit des genoux à la tête', 'Freine la chute le plus longtemps possible'] },
+  mollets: { props: 'sol', a: { e: [60, 25], c: [60, 36], m: [60, 46], h: [60, 47], g: [60, 60], p: [60, 72] }, b: { e: [60, 20], c: [60, 31], m: [60, 41], h: [60, 42], g: [60, 55], p: [62, 68] },
+    tips: ['Monte le plus haut possible', 'Pause 1 seconde en haut', 'Descends talon sous la marche'] },
+  climber: { props: 'sol', a: { e: [88, 45], c: [89, 57], m: [90, 70], h: [55, 56], g: [38, 63], p: [20, 70], g2: [72, 60], p2: [64, 69] }, b: { e: [88, 45], c: [89, 57], m: [90, 70], h: [55, 56], g: [70, 60], p: [62, 69], g2: [38, 63], p2: [20, 70] },
+    tips: ['Position de pompe, hanches basses', 'Ramène les genoux vite', 'Garde le rythme'] },
+  jj: { props: 'sol', a: { e: [60, 26], c: [53, 35], m: [49, 45], c2: [67, 35], m2: [71, 45], h: [60, 47], g: [57, 59], p: [55, 72], g2: [63, 59], p2: [65, 72] }, b: { e: [60, 26], c: [51, 17], m: [47, 7], c2: [69, 17], m2: [73, 7], h: [60, 47], g: [52, 59], p: [45, 72], g2: [68, 59], p2: [75, 72] },
+    tips: ['Reste sur l’avant des pieds', 'Bras tendus au-dessus de la tête', 'Rythme régulier'] },
+  course: { props: 'sol', a: { e: [60, 24], c: [53, 32], m: [59, 39], c2: [67, 31], m2: [73, 25], h: [60, 46], g: [71, 55], p: [66, 67], g2: [54, 58], p2: [45, 65] }, b: { e: [60, 24], c: [67, 31], m: [73, 25], c2: [53, 32], m2: [59, 39], h: [60, 46], g: [54, 58], p: [45, 65], g2: [71, 55], p2: [66, 67] },
+    tips: ['Buste droit, regard devant', 'Pose le pied sous le corps', 'Respire par le nez si tu peux'] },
+  rameur: { props: 'rail', a: { e: [64, 42], c: [74, 48], m: [83, 52], h: [52, 62], g: [68, 50], p: [80, 64] }, b: { e: [44, 41], c: [50, 53], m: [62, 52], h: [52, 62], g: [72, 60], p: [92, 64] },
+    tips: ['Jambes, puis dos, puis bras', 'Retour : bras, dos, puis jambes', 'Dos droit, poignée au bas des côtes'] },
+  velo: { props: 'velo', a: { e: [66, 30], c: [76, 36], m: [84, 41], h: [50, 46], g: [66, 50], p: [62, 66], g2: [60, 58], p2: [70, 70] }, b: { e: [66, 31], c: [76, 37], m: [84, 41], h: [50, 46], g: [60, 58], p: [70, 70], g2: [66, 50], p2: [62, 66] },
+    tips: ['Selle à hauteur de hanche', 'Genou presque tendu en bas', 'Buste stable, pas de balancier'] },
+  ski: { props: 'sol', a: { e: [60, 24], c: [64, 14], m: [66, 4], h: [60, 46], g: [62, 59], p: [58, 72] }, b: { e: [73, 37], c: [77, 47], m: [75, 59], h: [57, 48], g: [64, 60], p: [58, 72] },
+    tips: ['Bras presque tendus en haut', 'Tire avec le dos et les abdos', 'Plie un peu les genoux en bas'] },
+  etirement: { props: 'sol', a: { e: [60, 24], c: [58, 14], m: [56, 4], h: [60, 46], g: [60, 59], p: [60, 72] }, b: { e: [56, 25], c: [50, 16], m: [44, 8], h: [60, 46], g: [60, 59], p: [60, 72] }, lent: 1,
+    tips: ['Étire sans à-coups', 'Respire profondément', 'Sensation de tension, jamais de douleur'] },
+};
+function motifExo(nom) {
+  const n = norm(nom);
+  const regles = [
+    [/australienne|rowing/, 'australienne'], [/suspension/, 'suspension'], [/traction|muscle|transition/, 'traction'], [/dips/, 'dips'],
+    [/mountain/, 'climber'], [/pompe|appui sur le dos/, 'pompe'], [/pistol|shrimp/, 'pistol'], [/fente|bulgare|flechisseur/, 'fente'],
+    [/jumping/, 'jj'], [/burpee|squat saute|squat/, 'squat'], [/gainage lateral/, 'lateral'], [/planche/, 'planche'],
+    [/hollow|superman/, 'hollow'], [/l sit|v sit/, 'lsit'], [/crunch/, 'crunch'], [/releve de jambe|releves de jambe|releve de genou|releves de genou/, 'releve'],
+    [/dead bug/, 'deadbug'], [/russian/, 'twist'], [/pont fessier/, 'pont'], [/nordic/, 'nordic'], [/mollet/, 'mollets'],
+    [/tapis|course|montee de genou|montees de genou|marche/, 'course'], [/rameur/, 'rameur'], [/velo/, 'velo'], [/skierg/, 'ski'],
+  ];
+  for (const [re, m] of regles) if (re.test(n)) return m;
+  return 'etirement';
+}
+function htmlDemo(nom, avecTips = true) {
+  const m = motifExo(nom);
+  return `<div class="demo"><svg class="anim" data-pat="${m}" viewBox="0 0 120 80" aria-hidden="true"></svg>
+    ${avecTips ? `<ul class="tips">${POSES[m].tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+const PROPS = {
+  sol: '<line x1="4" y1="73" x2="116" y2="73" class="pr"/>',
+  barre: '<line x1="28" y1="9" x2="92" y2="9" class="pr fort"/><line x1="30" y1="9" x2="30" y2="2" class="pr"/><line x1="90" y1="9" x2="90" y2="2" class="pr"/>',
+  barrebasse: '<line x1="4" y1="73" x2="116" y2="73" class="pr"/><line x1="70" y1="32" x2="106" y2="32" class="pr fort"/><line x1="104" y1="32" x2="104" y2="73" class="pr"/>',
+  paralleles: '<line x1="42" y1="38" x2="78" y2="38" class="pr fort"/><line x1="44" y1="38" x2="44" y2="78" class="pr"/><line x1="76" y1="38" x2="76" y2="78" class="pr"/>',
+  rail: '<line x1="10" y1="68" x2="104" y2="68" class="pr fort"/><line x1="96" y1="68" x2="96" y2="50" class="pr"/>',
+  velo: '<line x1="4" y1="76" x2="116" y2="76" class="pr"/><line x1="50" y1="48" x2="58" y2="76" class="pr"/><line x1="86" y1="40" x2="74" y2="76" class="pr"/><circle cx="66" cy="62" r="7" class="pr"/>',
+};
+function dessinerPose(svg, t) {
+  const P = POSES[svg.dataset.pat];
+  if (!P) return;
+  const k = (1 - Math.cos(t * Math.PI * 2)) / 2;
+  const pt = (n) => { const a = P.a[n], b = P.b[n] || a; return a ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null; };
+  const e = pt('e'), h = pt('h');
+  const dx = e[0] - h[0], dy = e[1] - h[1], l = Math.hypot(dx, dy) || 1;
+  const tete = [e[0] + (dx / l) * 8, e[1] + (dy / l) * 8];
+  const ligne = (...pts) => pts.every(Boolean) ? `<polyline points="${pts.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ')}" class="mb"/>` : '';
+  svg.innerHTML = (PROPS[P.props] || '') +
+    ligne(h, pt('g2'), pt('p2')) + ligne(e, pt('c2'), pt('m2')) +
+    ligne(e, h) + ligne(h, pt('g'), pt('p')) + ligne(e, pt('c'), pt('m')) +
+    `<circle cx="${tete[0].toFixed(1)}" cy="${tete[1].toFixed(1)}" r="6" class="tete"/>`;
+}
+function boucleAnim(ts) {
+  for (const svg of document.querySelectorAll('svg.anim')) {
+    const P = POSES[svg.dataset.pat];
+    const periode = P && P.lent ? 3600 : 1700;
+    dessinerPose(svg, (ts % periode) / periode);
+  }
+  requestAnimationFrame(boucleAnim);
+}
+
 const ZONES_DOULEUR = ['Épaules', 'Coudes', 'Poignets', 'Dos', 'Genoux', 'Autre'];
 
 const PROFILS_DEFAUT = {
@@ -1266,6 +1371,54 @@ create trigger t_plus_recent before update on sync_items
   for each row execute function garder_plus_recent();`;
 
 /* ---------------------------------------------------------------------
+   8 bis. Garmin : lecture via Health Connect (appli Android uniquement)
+   --------------------------------------------------------------------- */
+const Garmin = {
+  dispo() { return !!(IS_BROWSER && window.CaliAndroid && window.CaliAndroid.garmin); },
+  attentes: {},
+  lire(debutMs, finMs) {
+    return new Promise((ok) => {
+      const id = 'g' + Date.now();
+      this.attentes[id] = ok;
+      try { window.CaliAndroid.garmin(String(Math.round(debutMs)), String(Math.round(finMs)), id); }
+      catch (e) { delete this.attentes[id]; ok({ erreur: 'Fonction indisponible' }); }
+      setTimeout(() => { if (this.attentes[id]) { delete this.attentes[id]; ok({ erreur: 'Pas de réponse de Health Connect' }); } }, 120000);
+    });
+  },
+  async pourSeance(s) {
+    const debut = s.debut_ms || new Date(`${s.date}T${s.heure || '12:00'}:00`).getTime();
+    const fin = s.fin_ms || debut + (s.duree_min || 60) * 60000;
+    const r = await this.lire(debut - 5 * 60000, fin + 10 * 60000);
+    if (r.erreur) { toast(r.erreur); return null; }
+    if (!r.n) { toast('Aucune donnée : synchronise ta montre dans Garmin Connect, puis réessaie'); return null; }
+    s.garmin = { fcMoy: r.fcMoy, fcMax: r.fcMax, fcMin: r.fcMin, kcal: r.kcalActives || r.kcalTotales || null, courbe: r.courbe || [], lu_le: new Date().toISOString() };
+    await store.sauver(s);
+    Voix.dire(`Données Garmin récupérées. Fréquence cardiaque moyenne ${r.fcMoy}, maximum ${r.fcMax}.`, false);
+    return s.garmin;
+  },
+};
+if (IS_BROWSER) window.caliGarmin = (id, json) => {
+  const ok = Garmin.attentes[id];
+  if (!ok) return;
+  delete Garmin.attentes[id];
+  try { ok(typeof json === 'string' ? JSON.parse(json) : json); } catch (e) { ok({ erreur: 'Réponse illisible' }); }
+};
+function htmlGarmin(s) {
+  if (s.garmin) {
+    const g = s.garmin;
+    const c = g.courbe && g.courbe.length > 2 ? g.courbe : null;
+    let spark = '';
+    if (c) {
+      const mn = Math.min(...c), mx = Math.max(...c), W = 300, H = 50;
+      const pts = c.map((v, i) => `${(i / (c.length - 1)) * W},${H - ((v - mn) / (mx - mn || 1)) * (H - 6) - 3}`).join(' ');
+      spark = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
+    }
+    return `<div class="garmin"><div class="row entre"><b>♥ Garmin</b><span>moy <b>${g.fcMoy}</b> · max <b>${g.fcMax}</b> bpm${g.kcal ? ` · ${Math.round(g.kcal)} kcal` : ''}</span></div>${spark}</div>`;
+  }
+  return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ Récupérer les données Garmin</button>` : '';
+}
+
+/* ---------------------------------------------------------------------
    9. Interface
    --------------------------------------------------------------------- */
 const S = {
@@ -1282,23 +1435,76 @@ function toast(msg) {
   toast.h = setTimeout(() => { t.hidden = true; }, 2800);
 }
 
-let actx = null;
+let actx = null, sortieSon = null;
+// Bip puissant : deux oscillateurs + compresseur pour sortir le maximum du haut-parleur
 function bip(n = 2, freq = 880) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (!sortieSon) {
+      const comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.1;
+      const gain = actx.createGain(); gain.gain.value = 1.6;
+      comp.connect(gain); gain.connect(actx.destination);
+      sortieSon = comp;
+    }
     for (let k = 0; k < n; k++) {
-      const o = actx.createOscillator();
+      const t = actx.currentTime + k * 0.28;
       const g = actx.createGain();
-      o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
-      const t = actx.currentTime + k * 0.25;
+      g.connect(sortieSon);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      o.start(t); o.stop(t + 0.2);
+      g.gain.exponentialRampToValueAtTime(1, t + 0.01);
+      g.gain.setValueAtTime(1, t + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      for (const [type, f] of [['square', freq], ['triangle', freq * 2]]) {
+        const o = actx.createOscillator();
+        o.type = type; o.frequency.value = f; o.connect(g);
+        o.start(t); o.stop(t + 0.24);
+      }
     }
   } catch (e) { /* pas de son */ }
   if (navigator.vibrate) navigator.vibrate(n > 1 ? [220, 80, 220] : 120);
 }
+/* ----- Coach vocal ----- */
+const MOTIV = {
+  go: ["Allez, c'est parti !", 'Go, go, go !', 'Concentre-toi, mouvement propre.', 'On y va, à fond !', "C'est maintenant que ça se joue !", 'Respire et envoie !'],
+  moitie: ['Moitié ! Tiens bon.', "Moitié du chemin, ne lâche rien !", 'La moitié est faite, continue comme ça !', 'Moitié ! Garde le rythme.'],
+  fin: ['Terminé ! Respire.', 'Et stop ! Bien joué.', 'Stop ! Excellent travail.', "C'est fini, bravo !"],
+  serie: ['Série validée, propre !', 'Belle série !', "C'est du solide !", 'Très bien, continue comme ça !', 'Excellent !'],
+  repart: ["C'est reparti !", 'On y retourne !', 'Allez, en place !'],
+};
+const hasard = (a) => a[Math.floor(Math.random() * a.length)];
+const parle = (t) => String(t).replace(/\+/g, 'plus ').replace(/\bkg\b/g, 'kilos').replace(/[()]/g, '').replace(/[–—]/g, ', ').replace(/ : /g, ', ').replace(/\bS(\d)/g, 'série $1');
+function dureeParlee(sec) {
+  if (sec < 60) return sec + ' secondes';
+  const m = Math.floor(sec / 60), r = sec % 60;
+  return (m === 1 ? '1 minute' : m + ' minutes') + (r ? ' ' + r : '');
+}
+const Voix = {
+  actif() { try { return localStorage.getItem('cali-voix') !== 'off'; } catch (e) { return true; } },
+  _v: undefined,
+  voixFr() {
+    if (this._v !== undefined || !('speechSynthesis' in window)) return this._v || null;
+    const vs = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang));
+    if (!vs.length) return null;
+    this._v = vs.find((v) => /google|premium|enhanced|natural|neural/i.test(v.name) && /fr-FR/i.test(v.lang)) || vs.find((v) => /fr-FR/i.test(v.lang)) || vs[0];
+    return this._v;
+  },
+  dire(txt, prio = true) {
+    if (!this.actif() || !txt) return;
+    if (window.CaliAndroid && window.CaliAndroid.parler) { try { window.CaliAndroid.parler(parle(txt), prio); } catch (e) { /* rien */ } return; }
+    if (!('speechSynthesis' in window)) return;
+    try {
+      if (prio) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(parle(txt));
+      u.lang = 'fr-FR'; u.rate = 1.05; u.pitch = 1; u.volume = 1;
+      const v = this.voixFr(); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) { /* rien */ }
+  },
+};
+if (IS_BROWSER && 'speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { Voix._v = undefined; };
+
 async function garderEcran(on) {
   if (window.CaliAndroid) { window.CaliAndroid.ecran(!!on); return; }
   try {
@@ -1424,7 +1630,8 @@ function vueSeance() {
   <div class="card">
     <div class="label">Dernières séances</div>
     ${hist.length ? `<ul class="liste">${hist.map((s) => `<li><div><b>${esc(s.genre)}</b> <span class="muted">${fmtDate(s.date)}</span>
-      <div class="muted">${s.duree_min ? s.duree_min + ' min · ' : ''}${s.cardio ? esc(MACHINES[s.cardio.machine].nom) + ' ' + s.cardio.minutes + ' min' + (s.cardio.distance ? ' · ' + nf(s.cardio.distance, 2) + ' km' : '') + (s.cardio.kcal ? ' · ' + s.cardio.kcal + ' kcal' : '') : volumeSeance(s) + ' reps'}${s.douleur && s.douleur !== 'Aucune' ? ' · douleur ' + esc(s.douleur.toLowerCase()) : ''}</div></div>
+      <div class="muted">${s.duree_min ? s.duree_min + ' min · ' : ''}${s.cardio ? esc(MACHINES[s.cardio.machine].nom) + ' ' + s.cardio.minutes + ' min' + (s.cardio.distance ? ' · ' + nf(s.cardio.distance, 2) + ' km' : '') + (s.cardio.kcal ? ' · ' + s.cardio.kcal + ' kcal' : '') : volumeSeance(s) + ' reps'}${s.douleur && s.douleur !== 'Aucune' ? ' · douleur ' + esc(s.douleur.toLowerCase()) : ''}</div>
+      ${htmlGarmin(s)}</div>
       <button class="x" data-a="suppr" data-id="${s.id}" aria-label="Supprimer">×</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance pour l’instant. La première est la plus importante.</p>'}
   </div>`;
 }
@@ -1653,12 +1860,22 @@ function vuePlus() {
       <button class="btn petit" data-a="copier-sql">Copier le script</button></details>
   </div>
 
+  <div class="card">
+    <div class="label">Coach vocal</div>
+    <p class="muted">Annonce chaque exercice, la moitié, le compte à rebours et la fin, avec des encouragements. Monte le volume média du téléphone.</p>
+    <div class="row2"><button class="btn ${Voix.actif() ? 'primaire' : ''}" data-a="voix">${Voix.actif() ? '🔊 Voix activée' : '🔇 Voix coupée'}</button><button class="btn" data-a="voix-test">Tester</button></div>
+    ${window.CaliAndroid ? '<p class="muted" style="font-size:13px">Pour une voix plus naturelle : Paramètres Android › Synthèse vocale › moteur Google, puis télécharge la voix française haute qualité.</p>' : ''}
+  </div>
+  ${Garmin.dispo() ? `<div class="card">
+    <div class="label">Garmin</div>
+    <p class="muted">Cali lit ta fréquence cardiaque et tes calories enregistrées par ta montre, via Health Connect. Une seule fois : dans Garmin Connect, Paramètres › Applications connectées › Health Connect, active le partage. Après chaque séance : lance aussi une activité « Musculation » ou « Cardio » sur la montre, synchronise, puis touche « Récupérer les données Garmin ».</p>
+  </div>` : ''}
   ${window.CaliAndroid ? '' : `<div class="card">
     <div class="label">Rappels</div>
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v1.2 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v2.0 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -1670,6 +1887,17 @@ function rendreOverlay() {
   if (S.choixMission) { ov.hidden = false; ov.innerHTML = htmlChoixMission(); return; }
   if (S.choixMatin) { ov.hidden = false; ov.innerHTML = htmlChoixMatin(); return; }
   ov.hidden = true; ov.innerHTML = '';
+}
+
+const RING_C = 2 * Math.PI * 100;
+function htmlAnneauCompte(id, txt, phase = 'travail') {
+  return `<div class="ring ${phase}"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="100" class="ring-bg"/>
+    <circle cx="110" cy="110" r="100" class="ring-fg" id="${id}-ring" stroke-dasharray="${RING_C}" stroke-dashoffset="0"/></svg>
+    <div class="compte" id="${id}">${txt}</div></div>`;
+}
+function majAnneau(id, frac) {
+  const r = document.getElementById(id + '-ring');
+  if (r) r.setAttribute('stroke-dashoffset', String(RING_C * (1 - Math.max(0, Math.min(1, frac)))));
 }
 
 function htmlChoixMission() {
@@ -1718,7 +1946,7 @@ function htmlRun() {
     <h2 class="run-nom">${esc(e.nom)}</h2>
     <div class="run-obj">${e.s} séries × ${e.min}–${e.cible} ${unite(e.u)}</div>
     ${e.note ? `<div class="run-note">${esc(e.note)}</div>` : ''}
-    ${e.fam ? `<div class="run-note">Palier validé si toutes les séries atteignent ${e.cible} ${unite(e.u)}.</div>` : ''}
+    ${htmlDemo(e.nom)}
     <div class="series">${Array.from({ length: e.s }, (_, k) => `<span class="serie ${k < faites ? 'faite' : k === faites ? 'cours' : ''}">${k < faites ? e.series[k] : 'S' + (k + 1)}</span>`).join('')}</div>
     <div class="stepper"><button data-a="run-pas" data-d="-1">−</button>
       <div class="val"><span id="run-val">${r.valeur}</span><small>${unite(e.u)}</small></div>
@@ -1732,6 +1960,8 @@ function demarrerSeance() {
   const p = S.profil;
   const sess = construireSeance(p, S.genreChoisi || prochainGenre(p), S.checkin);
   if (!sess.exos.length) return toast('Aucun exercice disponible');
+  const e0 = sess.exos[0];
+  Voix.dire(`C'est parti ! Premier exercice : ${e0.nom}. ${e0.s} séries de ${e0.min} à ${e0.cible} ${e0.u === 's' ? 'secondes' : 'répétitions'}.`);
   S.run = {
     debut: Date.now(), i: 0, chrono: null,
     seance: { type: 'seance', profil: p, date: auj(), heure: new Date().toTimeString().slice(0, 5), genre: sess.genre,
@@ -1741,11 +1971,13 @@ function demarrerSeance() {
   garderEcran(true);
   rendreOverlay();
 }
-function runSuivant() {
+function runSuivant(annoncer = true) {
   const r = S.run;
   if (r.i < r.seance.exos.length - 1) {
     r.i++;
     r.valeur = r.seance.exos[r.i].cible;
+    const e = r.seance.exos[r.i];
+    if (annoncer) Voix.dire(`${e.nom}. ${e.s} séries de ${e.min} à ${e.cible} ${e.u === 's' ? 'secondes' : 'répétitions'}.`);
     rendreOverlay();
   } else terminerRun();
 }
@@ -1754,19 +1986,21 @@ function terminerRun() {
   S.run = null;
   stopChrono(r);
   arreterTimer();
-  S.fin = { seance: r.seance, duree: Math.max(1, Math.round((Date.now() - r.debut) / 60000)), douleur: 'Aucune', ressenti: 'Bien', enregistre: false };
+  Voix.dire('Séance terminée. Énorme travail, bravo !');
+  S.fin = { seance: r.seance, debutMs: r.debut, finMs: Date.now(), duree: Math.max(1, Math.round((Date.now() - r.debut) / 60000)), douleur: 'Aucune', ressenti: 'Bien', enregistre: false };
   rendreOverlay();
 }
 function stopChrono(r) { if (r && r.chronoInt) { clearInterval(r.chronoInt); r.chronoInt = null; } }
 
 function lancerRepos(sec, ensuite) {
   arreterTimer();
-  S.timer = { fin: Date.now() + sec * 1000, ensuite };
+  S.timer = { fin: Date.now() + sec * 1000, total: sec, ensuite };
   const t = $('#timer');
   t.hidden = false;
   const r = S.run;
   const e = r ? r.seance.exos[r.i] : null;
-  t.innerHTML = `<div class="label">Repos</div><div class="compte" id="t-val">${sec}</div>
+  t.innerHTML = `<div class="label">Repos</div>${htmlAnneauCompte('t-val', mmss(sec), 'repos')}
+    ${e ? htmlDemo(e.nom, false) : ''}
     <div class="etape-suiv">${e ? `Ensuite : ${esc(e.nom)} · série ${Math.min(e.series.length + 1, e.s)}/${e.s}` : ''}</div>
     <div class="row2"><button class="btn" data-a="t-plus">+15 s</button><button class="btn primaire" data-a="t-passer">Passer</button></div>`;
   S.timer.int = setInterval(tickRepos, 250);
@@ -1775,9 +2009,16 @@ function tickRepos() {
   if (!S.timer) return;
   const reste = Math.max(0, Math.ceil((S.timer.fin - Date.now()) / 1000));
   const el = $('#t-val');
-  if (el) el.textContent = reste;
+  if (el) el.textContent = mmss(reste);
+  majAnneau('t-val', (S.timer.fin - Date.now()) / 1000 / S.timer.total);
+  if (reste === 10 && !S.timer.dix && S.timer.total > 15) { S.timer.dix = true; Voix.dire('Dix secondes. Prépare-toi.'); }
   if (reste <= 3 && reste > 0 && S.timer.dernierBip !== reste) { S.timer.dernierBip = reste; bip(1, 660); }
-  if (reste <= 0) { bip(3); finRepos(); }
+  if (reste <= 0) {
+    bip(3);
+    const r = S.run;
+    if (r) { const e = r.seance.exos[r.i]; Voix.dire(e.series.length ? `${hasard(MOTIV.repart)} Série ${e.series.length + 1}.` : `${hasard(MOTIV.repart)} ${e.nom}.`); }
+    finRepos();
+  }
 }
 function finRepos() {
   const ensuite = S.timer && S.timer.ensuite;
@@ -1800,6 +2041,7 @@ function demarrerIntervalles(genre, etapes, meta) {
   garderEcran(true);
   rendreOverlay();
   bip(1);
+  annoncerEtape();
   S.iv.int = setInterval(tickIntervalles, 250);
 }
 function htmlIntervalles() {
@@ -1812,7 +2054,8 @@ function htmlIntervalles() {
     <div><span class="phase ${e.phase}">${e.phase === 'travail' ? (e.tour ? 'Tour ' + e.tour : 'Go') : 'Repos'}</span></div>
     <h2 class="run-nom">${esc(e.nom)}</h2>
     ${e.note ? `<div class="run-obj">${esc(e.note)}</div>` : ''}
-    <div class="compte" id="iv-val">${mmss(e.sec)}</div>
+    ${htmlAnneauCompte('iv-val', mmss(e.sec), e.phase)}
+    ${e.phase === 'travail' ? htmlDemo(e.nom, false) : suiv ? `<div class="label" style="margin-top:6px">Prochain</div>${htmlDemo(suiv.nom, false)}` : ''}
     <div class="etape-suiv">${suiv ? 'Ensuite : ' + esc(suiv.nom) : 'Dernière étape'} · encore ~${totalRestant} min</div>
   </div>
   <div class="row2"><button class="btn xl" data-a="iv-pause">${v.pause != null ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn xl" data-a="iv-passer">Passer ⇥</button></div>`;
@@ -1823,12 +2066,18 @@ function majIntervalles() {
   const reste = v.pause != null ? Math.ceil(v.pause / 1000) : Math.max(0, Math.ceil((v.fin - Date.now()) / 1000));
   const el = $('#iv-val');
   if (el) el.textContent = mmss(reste);
+  const e = v.etapes[v.i];
+  majAnneau('iv-val', (v.pause != null ? v.pause : v.fin - Date.now()) / 1000 / e.sec);
   return reste;
 }
 function tickIntervalles() {
   const v = S.iv;
   if (!v || v.pause != null) return;
   const reste = majIntervalles();
+  const e = v.etapes[v.i];
+  if (e.sec >= 20 && reste === Math.floor(e.sec / 2) && v.moitie !== v.i) { v.moitie = v.i; if (e.phase === 'travail') Voix.dire(hasard(MOTIV.moitie)); }
+  if (e.sec >= 300 && reste > 0 && reste < e.sec - 30 && reste % 300 === 0 && v.cinq !== reste) { v.cinq = reste; Voix.dire(`Encore ${reste / 60} minutes. Garde le rythme.`); }
+  if (reste === 3 && v.trois !== v.i) { v.trois = v.i; Voix.dire('3, 2, 1'); }
   if (reste <= 3 && reste > 0 && v.dernierBip !== reste + '-' + v.i) { v.dernierBip = reste + '-' + v.i; bip(1, 660); }
   if (reste <= 0) etapeSuivante();
 }
@@ -1838,10 +2087,19 @@ function etapeSuivante() {
   v.i++;
   v.fin = Date.now() + v.etapes[v.i].sec * 1000;
   bip(v.etapes[v.i].phase === 'travail' ? 2 : 1);
+  annoncerEtape();
   rendreOverlay();
+}
+function annoncerEtape() {
+  const v = S.iv;
+  const e = v.etapes[v.i], suiv = v.etapes[v.i + 1];
+  if (e.phase === 'travail') Voix.dire(`${e.nom}. ${dureeParlee(e.sec)}. ${hasard(MOTIV.go)}`);
+  else if (/repos|récupération/i.test(e.nom)) Voix.dire(`${hasard(MOTIV.fin)} Repos ${dureeParlee(e.sec)}.${suiv ? ' Ensuite : ' + suiv.nom + '.' : ''}`);
+  else Voix.dire(`${e.nom}. ${dureeParlee(e.sec)}.`);
 }
 function finIntervalles(complet) {
   const v = S.iv;
+  Voix.dire(complet ? 'Séance terminée. Bravo, tu as tout donné !' : 'Séance arrêtée. Chaque minute compte.');
   clearInterval(v.int);
   S.iv = null;
   const faites = v.etapes.slice(0, complet ? v.etapes.length : v.i).filter((e) => e.phase === 'travail');
@@ -1849,7 +2107,7 @@ function finIntervalles(complet) {
   S.fin = {
     seance: { type: 'seance', profil: S.profil, date: auj(), heure: new Date().toTimeString().slice(0, 5), genre: v.genre, exos: [], tours, complet,
       cardio: v.meta && v.meta.minutes ? { machine: v.meta.machine, minutes: v.meta.minutes, mode: v.meta.mode } : undefined },
-    duree: Math.max(1, Math.round((Date.now() - v.debut) / 60000)), douleur: 'Aucune', ressenti: 'Bien', enregistre: false,
+    debutMs: v.debut, finMs: Date.now(), duree: Math.max(1, Math.round((Date.now() - v.debut) / 60000)), douleur: 'Aucune', ressenti: 'Bien', enregistre: false,
   };
   rendreOverlay();
 }
@@ -1862,6 +2120,7 @@ function htmlFin() {
       <h2 class="run-nom">Bien joué 💪</h2>
       ${f.validations && f.validations.length ? f.validations.map((v) => `<div class="alerte vert" style="margin-top:10px;text-align:left"><b>Palier validé : ${esc(v.ancien)}</b><br>${v.nouveau ? 'Prochain palier : ' + esc(v.nouveau) : 'Dernier palier de la famille atteint : garde le niveau.'}</div>`).join('') : '<p class="run-obj">Séance enregistrée. Chaque séance compte dans ton score de constance.</p>'}
       ${f.alerte ? `<div class="alerte rouge" style="margin-top:10px;text-align:left">${esc(f.alerte)}</div>` : ''}
+      ${Garmin.dispo() || s.garmin ? `<div style="margin-top:14px;text-align:left">${htmlGarmin(s)}${s.garmin ? '' : '<p class="muted" style="font-size:13px">Arrête l’activité sur ta montre et synchronise-la dans Garmin Connect, puis touche le bouton.</p>'}</div>` : ''}
     </div><button class="btn primaire xl" data-a="fin-fermer">Fermer</button>`;
   }
   const vol = volumeSeance(s);
@@ -1903,7 +2162,13 @@ async function sauverFin() {
   f.validations = validations;
   const al = alertesDouleur(s.profil).find((a) => a.zone === f.douleur);
   if (al) f.alerte = `Deuxième douleur aux ${al.zone.toLowerCase()} en 3 semaines : allège, fais la mobilité, et consulte si ça continue.`;
-  if (validations.some((v) => v.nouveau)) bip(3, 1040);
+  if (validations.some((v) => v.nouveau)) {
+    bip(3, 1040);
+    Voix.dire(validations.filter((v) => v.nouveau).map((v) => `Palier validé : ${v.ancien}. Prochain palier : ${v.nouveau}.`).join(' ') + ' Tu progresses !');
+  }
+  f.debutMs = f.debutMs || Date.now() - f.duree * 60000;
+  s.debut_ms = f.debutMs; s.fin_ms = f.finMs || Date.now();
+  await store.sauver(s);
   garderEcran(false);
   rendreOverlay();
 }
@@ -1929,7 +2194,14 @@ const ACTIONS = {
     const r = S.run;
     if (r.chrono == null) {
       r.chrono = Date.now(); r.valeur = 0;
-      r.chronoInt = setInterval(() => { r.valeur = Math.floor((Date.now() - r.chrono) / 1000); const el = $('#run-val'); if (el) el.textContent = r.valeur; }, 250);
+      Voix.dire('Top chrono, tiens !');
+      const cible = r.seance.exos[r.i].cible;
+      r.chronoInt = setInterval(() => {
+        r.valeur = Math.floor((Date.now() - r.chrono) / 1000);
+        const el = $('#run-val'); if (el) el.textContent = r.valeur;
+        if (r.valeur === Math.floor(cible / 2) && r.annonce !== 'm') { r.annonce = 'm'; Voix.dire(hasard(MOTIV.moitie)); }
+        if (r.valeur === cible && r.annonce !== 'c') { r.annonce = 'c'; bip(2, 1040); Voix.dire('Objectif atteint ! Tiens encore si tu peux.'); }
+      }, 250);
     } else { stopChrono(r); r.valeur = Math.floor((Date.now() - r.chrono) / 1000); r.chrono = null; bip(1); }
     rendreOverlay();
   },
@@ -1937,11 +2209,16 @@ const ACTIONS = {
     const r = S.run; const e = r.seance.exos[r.i];
     if (r.chrono != null) { stopChrono(r); r.valeur = Math.floor((Date.now() - r.chrono) / 1000); r.chrono = null; }
     e.series.push(r.valeur);
-    if (e.series.length < e.s) { rendreOverlay(); lancerRepos(e.repos, () => rendreOverlay()); }
-    else if (r.i < r.seance.exos.length - 1) { runSuivant(); lancerRepos(Math.min(90, e.repos), () => rendreOverlay()); }
-    else terminerRun();
+    if (e.series.length < e.s) {
+      Voix.dire(`${hasard(MOTIV.serie)} Repos ${dureeParlee(e.repos)}.`);
+      rendreOverlay(); lancerRepos(e.repos, () => rendreOverlay());
+    } else if (r.i < r.seance.exos.length - 1) {
+      const suiv = r.seance.exos[r.i + 1];
+      Voix.dire(`Exercice terminé, bravo ! Repos. Ensuite : ${suiv.nom}, ${suiv.s} séries.`);
+      runSuivant(false); lancerRepos(Math.min(90, e.repos), () => rendreOverlay());
+    } else terminerRun();
   },
-  'run-passer': () => { stopChrono(S.run); S.run.chrono = null; runSuivant(); },
+  'run-passer': () => { stopChrono(S.run); S.run.chrono = null; S.run.annonce = null; runSuivant(); },
   'run-quitter': () => {
     const fait = S.run.seance.exos.some((e) => e.series.length);
     if (!fait) { if (confirm('Quitter la séance ?')) { stopChrono(S.run); S.run = null; garderEcran(false); rendreOverlay(); } return; }
@@ -1970,6 +2247,15 @@ const ACTIONS = {
   'fin-ressenti': (d) => { S.fin.ressenti = d.z; rendreOverlay(); },
   'fin-sauver': () => sauverFin(),
   'fin-annuler': () => { if (confirm('Supprimer cette séance sans l’enregistrer ?')) { S.fin = null; garderEcran(false); rendre(); } },
+  garmin: async (d, el) => {
+    const s = store.get(d.id);
+    if (!s) return;
+    el.disabled = true; el.textContent = 'Lecture de Health Connect…';
+    await Garmin.pourSeance(s);
+    if (S.fin && S.fin.seance && S.fin.seance.id === s.id) rendreOverlay(); else rendre();
+  },
+  voix: () => { const on = !Voix.actif(); try { localStorage.setItem('cali-voix', on ? 'on' : 'off'); } catch (e) { /* rien */ } if (on) Voix.dire('Coach vocal activé. On va tout casser !'); rendre(); },
+  'voix-test': () => { const a = Voix.actif(); if (!a) return toast('Active d’abord le coach vocal'); bip(2); Voix.dire(`${hasard(MOTIV.go)} Pompes, 40 secondes. ${hasard(MOTIV.moitie)}`); },
   'fin-fermer': () => { S.fin = null; S.genreChoisi = null; S.checkin = { sommeil: 3, courb: 3, energie: 3 }; rendre(); },
   niv: async (d) => {
     const niv = niveaux(S.profil);
@@ -2122,6 +2408,7 @@ async function demarrer() {
     navigator.serviceWorker.register('service-worker.js').catch(() => {});
   }
   rendre();
+  requestAnimationFrame(boucleAnim);
   rappelCreatine();
   syncAuto();
 }
