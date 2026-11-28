@@ -151,6 +151,27 @@ const MOBILITE = [
   ['Marche sur les talons (tibias)', 30],
 ];
 
+// Séance du matin : cardio + abdos + étirements
+const MACHINES = {
+  tapis: { nom: 'Tapis de course', endurance: 'Marche rapide en pente (8–12 %) ou footing léger : tu dois pouvoir parler.', fort: 'Accélère ou monte la pente à fond', facile: 'Marche tranquille, pente basse' },
+  rameur: { nom: 'Rameur', endurance: '20–24 coups/min, pousse d’abord avec les jambes, dos droit.', fort: 'Rame fort : 28–32 coups/min', facile: 'Rame tranquille : 18–20 coups/min' },
+  velo: { nom: 'Vélo statique', endurance: 'Résistance moyenne, 80–90 tours/min, souffle contrôlé.', fort: 'Résistance haute, pédale à fond', facile: 'Résistance basse, récupère' },
+  skierg: { nom: 'SkiErg', endurance: 'Tire avec le dos et les abdos, pas seulement les bras ; rythme régulier.', fort: 'Tirages puissants à fond', facile: 'Tirages souples, récupère' },
+};
+const ABDOS_DEBUTANT = ['Crunchs', 'Planche (genoux si besoin)', 'Relevés de genoux allongé', 'Gainage latéral – gauche', 'Gainage latéral – droite', 'Dead bug'];
+const ABDOS_AVANCE = ['Relevés de jambes tendues', 'Hollow body', 'Planche', 'Gainage latéral – gauche', 'Gainage latéral – droite', 'Russian twist'];
+const ETIREMENTS = [
+  ['Ischio-jambiers, jambes tendues', 40],
+  ['Quadriceps debout – gauche', 30],
+  ['Quadriceps debout – droite', 30],
+  ['Fessiers (jambe croisée) – gauche', 30],
+  ['Fessiers (jambe croisée) – droite', 30],
+  ['Mollets contre le mur', 30],
+  ['Pectoraux dans un cadre de porte', 30],
+  ['Posture de l’enfant (dos)', 40],
+  ['Cobra (abdos et hanches)', 30],
+];
+
 const ZONES_DOULEUR = ['Épaules', 'Coudes', 'Poignets', 'Dos', 'Genoux', 'Autre'];
 
 const PROFILS_DEFAUT = {
@@ -707,7 +728,7 @@ function jourDe(p, d) {
   const it = store.get(`jour-${p}-${d}`);
   if (it) return it;
   const prof = profilDe(p);
-  const seanceFaite = store.liste('seance', p).some((s) => s.date === d && s.genre !== 'Mobilité');
+  const seanceFaite = store.liste('seance', p).some((s) => s.date === d && s.genre !== 'Mobilité' && s.genre !== 'Matin');
   const jsem = new Date(d + 'T12:00:00').getDay();
   const entrainement = seanceFaite || prof.programme === 'split' ? jsem !== 0 || seanceFaite : [1, 3, 5].includes(jsem);
   return { id: `jour-${p}-${d}`, type: 'jour', profil: p, date: d, creatine: false, eau: 0, shakers: 0, entrainement };
@@ -802,6 +823,45 @@ function genererMission(p, minutes) {
   return etapes;
 }
 
+function genererMatin(p, o) {
+  const niv = niveaux(p);
+  const m = MACHINES[o.machine];
+  const etapes = [];
+  if (o.minutes > 0) {
+    if (o.mode === 'fractionne') {
+      etapes.push({ nom: m.nom + ' : échauffement', sec: 180, phase: 'repos', note: m.facile });
+      const blocs = Math.max(3, Math.floor((o.minutes * 60 - 300) / 120));
+      for (let k = 1; k <= blocs; k++) {
+        etapes.push({ nom: m.nom + ' : fort', sec: 30, phase: 'travail', tour: k, note: m.fort });
+        etapes.push({ nom: m.nom + ' : facile', sec: 90, phase: 'repos', tour: k, note: m.facile });
+      }
+      etapes.push({ nom: m.nom + ' : retour au calme', sec: 120, phase: 'repos', note: m.facile });
+    } else {
+      etapes.push({ nom: m.nom, sec: o.minutes * 60, phase: 'travail', note: m.endurance });
+    }
+  }
+  if (o.abdos) {
+    const liste = niv.gainage >= 3 ? ABDOS_AVANCE : ABDOS_DEBUTANT;
+    const travail = niv.gainage >= 3 ? 40 : 30;
+    for (let t = 1; t <= 2; t++) {
+      liste.forEach((nom, i) => {
+        etapes.push({ nom: 'Abdos : ' + nom, sec: travail, phase: 'travail', tour: t });
+        if (!(t === 2 && i === liste.length - 1)) etapes.push({ nom: 'Repos', sec: 60 - travail, phase: 'repos', tour: t });
+      });
+    }
+  }
+  if (o.etirements) for (const [nom, sec] of ETIREMENTS) etapes.push({ nom: 'Étirement : ' + nom, sec, phase: 'travail' });
+  return etapes;
+}
+function optionsMatinDefaut(p) {
+  const der = seancesDe(p).filter((s) => s.cardio).pop();
+  const ordre = Object.keys(MACHINES);
+  const machine = der ? ordre[(ordre.indexOf(der.cardio.machine) + 1) % ordre.length] : 'rameur';
+  return { machine, minutes: profilDe(p).objectif === 'seche' ? 20 : 15, mode: 'endurance', abdos: true, etirements: true };
+}
+const poidsSeance = (s) => (s.genre === 'Mobilité' || s.genre === 'Matin' ? 0.5 : 1);
+const estPrincipale = (s) => s.genre !== 'Mobilité' && s.genre !== 'Matin';
+
 // Valide les paliers atteints pendant une séance
 function validerPaliers(seance, niv) {
   const valides = [];
@@ -833,11 +893,11 @@ function constance(p) {
   const prevu = Math.max(1, (prof.jours * jours) / 7);
   const toutes = seancesDe(p);
   let fait = 0;
-  for (const s of toutes) if (s.date >= debut && s.date <= fin) fait += s.genre === 'Mobilité' ? 0.5 : 1;
+  for (const s of toutes) if (s.date >= debut && s.date <= fin) fait += poidsSeance(s);
   const score = Math.min(100, Math.round((fait / prevu) * 100));
   // Semaines actives : au moins la moitié du prévu. Une semaine en cours non terminée ne casse rien.
   const seuil = Math.ceil(prof.jours / 2);
-  const compte = (l) => toutes.filter((s) => s.date >= l && s.date <= ajouterJours(l, 6) && s.genre !== 'Mobilité').length;
+  const compte = (l) => toutes.filter((s) => s.date >= l && s.date <= ajouterJours(l, 6) && estPrincipale(s)).length;
   let semaines = 0;
   let l = lundiDe(fin);
   if (compte(l) >= seuil) semaines++;
@@ -1285,7 +1345,8 @@ function vueAccueil() {
   const jour = jourDe(p, auj());
   const nut = bilanNutrition(p, auj());
   const tend = tendancePoids(p);
-  const faitAuj = seancesDe(p).some((s) => s.date === auj() && s.genre !== 'Mobilité');
+  const faitAuj = seancesDe(p).some((s) => s.date === auj() && estPrincipale(s));
+  const matinAuj = seancesDe(p).some((s) => s.date === auj() && s.genre === 'Matin');
   const eauPct = Math.min(100, Math.round((jour.eau / nut.b.eau) * 100));
   const dernMesure = mesuresDe(p).filter((m) => m.poids).pop();
 
@@ -1293,6 +1354,11 @@ function vueAccueil() {
   <div class="hello"><div class="muted">${esc(dateLongue())} · semaine ${semaineNo(p)}</div><h1>Salut ${esc(prof.nom)}</h1></div>
   ${alertes.map((a) => `<div class="alerte rouge"><b>Douleur aux ${esc(a.zone.toLowerCase())} signalée ${a.n} fois en 3 semaines.</b> Allège les exercices qui sollicitent cette zone, fais la routine mobilité et consulte si ça persiste.</div>`).join('')}
   ${enDecharge(p) ? `<div class="alerte orange"><b>Semaine de décharge.</b> Le volume est réduit automatiquement : c'est pendant la récupération que le corps se renforce.</div>` : ''}
+
+  <div class="card">
+    <div class="row entre"><div><div class="label">${matinAuj ? 'Matin fait ✔' : 'Séance du matin'}</div><b>Cardio + abdos + étirements</b></div></div>
+    <button class="btn ${matinAuj ? '' : 'primaire'}" data-a="matin-choix">${matinAuj ? 'Refaire une séance du matin' : 'Lancer la séance du matin'}</button>
+  </div>
 
   <div class="card hero">
     <div class="label">${faitAuj ? 'Séance du jour faite ✔' : 'Séance du jour'}</div>
@@ -1352,12 +1418,13 @@ function vueSeance() {
     <div class="label">Au programme</div>
     <ul class="liste">${sess.exos.map((e) => `<li><div><b>${esc(e.nom)}</b>${e.note ? `<div class="muted">${esc(e.note)}</div>` : ''}</div><span class="muted" style="white-space:nowrap">${e.s} × ${e.min}–${e.cible} ${unite(e.u)}</span></li>`).join('')}</ul>
     <button class="btn primaire xl" data-a="demarrer">Commencer</button>
+    <button class="btn" data-a="matin-choix">Séance du matin (cardio, abdos, étirements)</button>
     <div class="row2"><button class="btn" data-a="mission-choix">Mode mission</button><button class="btn" data-a="mobilite">Mobilité</button></div>
   </div>
   <div class="card">
     <div class="label">Dernières séances</div>
     ${hist.length ? `<ul class="liste">${hist.map((s) => `<li><div><b>${esc(s.genre)}</b> <span class="muted">${fmtDate(s.date)}</span>
-      <div class="muted">${s.duree_min ? s.duree_min + ' min · ' : ''}${volumeSeance(s)} reps${s.douleur && s.douleur !== 'Aucune' ? ' · douleur ' + esc(s.douleur.toLowerCase()) : ''}</div></div>
+      <div class="muted">${s.duree_min ? s.duree_min + ' min · ' : ''}${s.cardio ? esc(MACHINES[s.cardio.machine].nom) + ' ' + s.cardio.minutes + ' min' + (s.cardio.distance ? ' · ' + nf(s.cardio.distance, 2) + ' km' : '') + (s.cardio.kcal ? ' · ' + s.cardio.kcal + ' kcal' : '') : volumeSeance(s) + ' reps'}${s.douleur && s.douleur !== 'Aucune' ? ' · douleur ' + esc(s.douleur.toLowerCase()) : ''}</div></div>
       <button class="x" data-a="suppr" data-id="${s.id}" aria-label="Supprimer">×</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance pour l’instant. La première est la plus importante.</p>'}
   </div>`;
 }
@@ -1591,7 +1658,7 @@ function vuePlus() {
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v1.1 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v1.2 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -1601,6 +1668,7 @@ function rendreOverlay() {
   if (S.iv) { ov.hidden = false; ov.innerHTML = htmlIntervalles(); majIntervalles(); return; }
   if (S.fin) { ov.hidden = false; ov.innerHTML = htmlFin(); return; }
   if (S.choixMission) { ov.hidden = false; ov.innerHTML = htmlChoixMission(); return; }
+  if (S.choixMatin) { ov.hidden = false; ov.innerHTML = htmlChoixMatin(); return; }
   ov.hidden = true; ov.innerHTML = '';
 }
 
@@ -1611,6 +1679,29 @@ function htmlChoixMission() {
     <p class="run-obj">Circuit chronométré adapté à ton niveau. Fonctionne sans réseau.</p>
     ${[15, 20, 25].map((m) => `<button class="btn xl ${m === 20 ? 'primaire' : ''}" data-a="mission" data-min="${m}">${m} minutes <small style="opacity:.7">(≈ ${Math.round(somme(genererMission(S.profil, m).map((e) => e.sec)) / 60)} min réelles)</small></button>`).join('')}
   </div>`;
+}
+
+function htmlChoixMatin() {
+  const o = S.choixMatin;
+  const etapes = genererMatin(S.profil, o);
+  const total = Math.round(somme(etapes.map((e) => e.sec)) / 60);
+  const chip = (a, k, v, txt) => `<button class="chip ${o[k] === v ? 'actif' : ''}" data-a="${a}" data-k="${k}" data-v="${v}">${txt}</button>`;
+  return `<div class="run-top"><button class="btn-ic" data-a="fermer-matin">✕</button><div>Séance du matin</div><span style="width:48px"></span></div>
+  <div style="padding:14px 0">
+    <div class="label">Machine</div>
+    <div class="chips">${Object.entries(MACHINES).map(([k, m]) => chip('matin-opt', 'machine', k, m.nom)).join('')}</div>
+    <div class="label" style="margin-top:14px">Durée du cardio</div>
+    <div class="chips">${[0, 10, 15, 20, 30, 45].map((m) => chip('matin-opt', 'minutes', m, m ? m + ' min' : 'Pas de cardio')).join('')}</div>
+    <div class="label" style="margin-top:14px">Type de cardio</div>
+    <div class="chips">${chip('matin-opt', 'mode', 'endurance', 'Endurance (brûle les graisses)')}${chip('matin-opt', 'mode', 'fractionne', 'Fractionné 30 s / 90 s')}</div>
+    <p class="muted">${esc(o.mode === 'fractionne' ? MACHINES[o.machine].fort + ' 30 s, puis ' + MACHINES[o.machine].facile.toLowerCase() + ' 90 s.' : MACHINES[o.machine].endurance)}</p>
+    <div class="label" style="margin-top:14px">Ensuite</div>
+    <div class="chips">
+      <button class="chip ${o.abdos ? 'actif' : ''}" data-a="matin-bascule" data-k="abdos">Abdos (2 tours)</button>
+      <button class="chip ${o.etirements ? 'actif' : ''}" data-a="matin-bascule" data-k="etirements">Étirements</button>
+    </div>
+  </div>
+  <button class="btn primaire xl" data-a="matin-go" ${etapes.length ? '' : 'disabled'}>C'est parti · ≈ ${total} min</button>`;
 }
 
 function htmlRun() {
@@ -1701,9 +1792,11 @@ function arreterTimer() {
 }
 
 // Séances par intervalles (mode mission, mobilité)
-function demarrerIntervalles(genre, etapes) {
+const mmss = (sec) => (sec >= 100 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec));
+function demarrerIntervalles(genre, etapes, meta) {
   S.choixMission = false;
-  S.iv = { genre, etapes, i: 0, debut: Date.now(), fin: Date.now() + etapes[0].sec * 1000, pause: null };
+  S.choixMatin = null;
+  S.iv = { genre, etapes, meta: meta || null, i: 0, debut: Date.now(), fin: Date.now() + etapes[0].sec * 1000, pause: null };
   garderEcran(true);
   rendreOverlay();
   bip(1);
@@ -1718,7 +1811,8 @@ function htmlIntervalles() {
   <div class="run-corps">
     <div><span class="phase ${e.phase}">${e.phase === 'travail' ? (e.tour ? 'Tour ' + e.tour : 'Go') : 'Repos'}</span></div>
     <h2 class="run-nom">${esc(e.nom)}</h2>
-    <div class="compte" id="iv-val">${e.sec}</div>
+    ${e.note ? `<div class="run-obj">${esc(e.note)}</div>` : ''}
+    <div class="compte" id="iv-val">${mmss(e.sec)}</div>
     <div class="etape-suiv">${suiv ? 'Ensuite : ' + esc(suiv.nom) : 'Dernière étape'} · encore ~${totalRestant} min</div>
   </div>
   <div class="row2"><button class="btn xl" data-a="iv-pause">${v.pause != null ? '▶ Reprendre' : '❚❚ Pause'}</button><button class="btn xl" data-a="iv-passer">Passer ⇥</button></div>`;
@@ -1728,7 +1822,7 @@ function majIntervalles() {
   if (!v) return;
   const reste = v.pause != null ? Math.ceil(v.pause / 1000) : Math.max(0, Math.ceil((v.fin - Date.now()) / 1000));
   const el = $('#iv-val');
-  if (el) el.textContent = reste;
+  if (el) el.textContent = mmss(reste);
   return reste;
 }
 function tickIntervalles() {
@@ -1753,7 +1847,8 @@ function finIntervalles(complet) {
   const faites = v.etapes.slice(0, complet ? v.etapes.length : v.i).filter((e) => e.phase === 'travail');
   const tours = Math.max(0, ...faites.map((e) => e.tour || 0));
   S.fin = {
-    seance: { type: 'seance', profil: S.profil, date: auj(), heure: new Date().toTimeString().slice(0, 5), genre: v.genre, exos: [], tours, complet },
+    seance: { type: 'seance', profil: S.profil, date: auj(), heure: new Date().toTimeString().slice(0, 5), genre: v.genre, exos: [], tours, complet,
+      cardio: v.meta && v.meta.minutes ? { machine: v.meta.machine, minutes: v.meta.minutes, mode: v.meta.mode } : undefined },
     duree: Math.max(1, Math.round((Date.now() - v.debut) / 60000)), douleur: 'Aucune', ressenti: 'Bien', enregistre: false,
   };
   rendreOverlay();
@@ -1775,6 +1870,9 @@ function htmlFin() {
     <h2>Séance terminée</h2>
     <p class="muted">${f.duree} min${vol ? ' · ' + vol + ' répétitions' : ''}${s.tours ? ' · ' + s.tours + ' tour(s)' : ''}</p>
     ${s.exos.length ? `<ul class="liste">${s.exos.map((e) => `<li><span>${esc(e.nom)}</span><span class="muted">${e.series.length ? e.series.join(' · ') + ' ' + unite(e.u) : 'passé'}</span></li>`).join('')}</ul>` : ''}
+    ${s.cardio ? `<div class="grille2">
+      <div><label class="champ">Distance (km, facultatif)</label><input id="fin-dist" type="number" inputmode="decimal" step="0.01"></div>
+      <div><label class="champ">Calories machine (facultatif)</label><input id="fin-kcal" type="number" inputmode="numeric"></div></div>` : ''}
     <div class="sep"></div>
     <div class="label">Une douleur pendant la séance ?</div>
     <div class="chips">${['Aucune', ...ZONES_DOULEUR].map((z) => `<button class="chip ${f.douleur === z ? 'actif' : ''}" data-a="fin-douleur" data-z="${z}">${z}</button>`).join('')}</div>
@@ -1789,6 +1887,8 @@ async function sauverFin() {
   const f = S.fin;
   const s = f.seance;
   s.duree_min = f.duree; s.douleur = f.douleur; s.ressenti = f.ressenti;
+  if (s.cardio) { const d = num('fin-dist'), k = num('fin-kcal'); if (d) s.cardio.distance = d; if (k) s.cardio.kcal = Math.round(k); }
+  if (!s.cardio) delete s.cardio;
   s.exos = (s.exos || []).filter((e) => e.series.length);
   s.exos.forEach((e) => { delete e.repos; });
   let validations = [];
@@ -1851,6 +1951,11 @@ const ACTIONS = {
   't-passer': () => finRepos(),
   'mission-choix': () => { S.choixMission = true; rendreOverlay(); },
   'fermer-mission': () => { S.choixMission = false; rendreOverlay(); },
+  'matin-choix': () => { S.choixMatin = optionsMatinDefaut(S.profil); rendreOverlay(); },
+  'fermer-matin': () => { S.choixMatin = null; rendreOverlay(); },
+  'matin-opt': (d) => { const o = S.choixMatin; o[d.k] = d.k === 'minutes' ? +d.v : d.v; rendreOverlay(); },
+  'matin-bascule': (d) => { S.choixMatin[d.k] = !S.choixMatin[d.k]; rendreOverlay(); },
+  'matin-go': () => { const o = { ...S.choixMatin }; const e = genererMatin(S.profil, o); if (e.length) demarrerIntervalles('Matin', e, o); },
   mission: (d) => demarrerIntervalles('Mission ' + d.min + ' min', genererMission(S.profil, +d.min)),
   mobilite: () => demarrerIntervalles('Mobilité', MOBILITE.map(([nom, sec]) => ({ nom, sec, phase: 'travail' }))),
   'iv-pause': () => {
@@ -2027,6 +2132,7 @@ if (IS_BROWSER) {
     if (S.run || S.iv) return true; // on ne quitte pas une séance par erreur
     if (S.fin) { if (S.fin.enregistre) ACTIONS['fin-fermer'](); return true; }
     if (S.choixMission) { S.choixMission = false; rendreOverlay(); return true; }
+    if (S.choixMatin) { S.choixMatin = null; rendreOverlay(); return true; }
     if (S.vue !== 'accueil') { S.vue = 'accueil'; window.scrollTo(0, 0); rendre(); return true; }
     return false;
   };
