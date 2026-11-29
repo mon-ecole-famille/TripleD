@@ -366,3 +366,6 @@ svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
 
 .garmin-msg { margin-top: 8px; font-size: 13px; }
 .liste.diag li { font-size: 14px; padding: 8px 0; }
+
+.garmin-choix { margin-top: 8px; display: grid; gap: 6px; }
+.garmin-choix .btn { width: 100%; justify-content: flex-start; font-size: 13px; color: #ff8a8e; border-color: rgba(255, 90, 95, .35); }

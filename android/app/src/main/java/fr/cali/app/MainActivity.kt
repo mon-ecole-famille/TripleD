@@ -298,7 +298,7 @@ class MainActivity : ComponentActivity() {
                     .filter { it.time.toEpochMilli() in debut..fin }
                 // Rien sur le créneau : on cherche l'activité de la montre la plus proche (± 2 h)
                 if (ech.isEmpty()) {
-                    val large = TimeRangeFilter.between(Instant.ofEpochMilli(debut - 7_200_000L), Instant.ofEpochMilli(fin + 7_200_000L))
+                    val large = TimeRangeFilter.between(Instant.ofEpochMilli(debut - 10_800_000L), Instant.ofEpochMilli(fin + 10_800_000L))
                     val sessions = try { client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, large)).records } catch (_: Exception) { emptyList() }
                     val proche = sessions.minByOrNull { sess ->
                         val a = sess.startTime.toEpochMilli(); val b = sess.endTime.toEpochMilli()
@@ -352,14 +352,15 @@ class MainActivity : ComponentActivity() {
             try {
                 val maintenant = Instant.now()
                 val t0 = maintenant.minusSeconds(48 * 3600L)
-                val fc = lireFc(client, t0, maintenant)
+                val t1 = maintenant.plusSeconds(24 * 3600L) // au cas où l'heure de la montre est en avance
+                val fc = lireFc(client, t0, t1)
                 val ech = fc.flatMap { it.samples }
                 res.put("fcEchantillons", ech.size)
                 ech.maxByOrNull { it.time }?.let { res.put("derniereFc", it.time.toEpochMilli()); res.put("derniereValeur", it.beatsPerMinute) }
                 res.put("sources", JSONArray(fc.map { it.metadata.dataOrigin.packageName }.distinct()))
-                val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, TimeRangeFilter.between(t0, maintenant))).records
+                val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, TimeRangeFilter.between(t0, t1))).records
                 val liste = JSONArray()
-                sessions.sortedByDescending { it.startTime }.take(6).forEach { sess ->
+                sessions.sortedByDescending { it.startTime }.take(12).forEach { sess ->
                     liste.put(JSONObject()
                         .put("debut", sess.startTime.toEpochMilli())
                         .put("fin", sess.endTime.toEpochMilli())

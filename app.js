@@ -1509,7 +1509,16 @@ create trigger t_plus_recent before update on sync_items
 const Garmin = {
   dispo() { return !!(IS_BROWSER && window.CaliAndroid && window.CaliAndroid.garmin); },
   attentes: {},
-  messages: {},
+  messages: {}, choix: {},
+  async associer(s, debut, fin) {
+    const r = await this.lire(debut, fin);
+    if (r.erreur || !r.n) { this.messages[s.id] = r.erreur || 'Aucune fréquence cardiaque dans cette activité.'; return null; }
+    s.garmin = { fcMoy: r.fcMoy, fcMax: r.fcMax, fcMin: r.fcMin, kcal: r.kcalActives || r.kcalTotales || null, courbe: r.courbe || [], lu_le: new Date().toISOString() };
+    this.messages[s.id] = ''; delete this.choix[s.id];
+    await store.sauver(s);
+    Voix.dire(`Données Garmin récupérées. Fréquence cardiaque moyenne ${r.fcMoy}, maximum ${r.fcMax}.`, false);
+    return s.garmin;
+  },
   appel(fn) {
     return new Promise((ok) => {
       const id = 'g' + Date.now();
@@ -1527,6 +1536,9 @@ const Garmin = {
     const r = await this.lire(debut - 5 * 60000, fin + 10 * 60000);
     if (r.erreur) { this.messages[s.id] = r.erreur; return null; }
     if (!r.n) {
+      // Secours : proposer les activités de la montre pour les associer à la main
+      const d = await this.diag();
+      this.choix[s.id] = (d.activites || []).filter((a) => Math.abs(a.debut - debut) < 20 * 3600000);
       this.messages[s.id] = "Aucune fréquence cardiaque de ta montre pour cette séance dans Health Connect. 1) Ouvre Garmin Connect et synchronise la montre. 2) Attends une minute. 3) Réessaie. Si rien ne vient, fais « Tester la connexion Garmin » dans Plus.";
       return null;
     }
@@ -1546,6 +1558,7 @@ if (IS_BROWSER) window.caliGarmin = (id, json) => {
 const NOMS_APPLIS = { 'com.garmin.android.apps.connectmobile': 'Garmin Connect', 'com.google.android.apps.fitness': 'Google Fit', 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.healthdata': 'Health Connect' };
 function ilYa(ms) {
   const min = Math.round((Date.now() - ms) / 60000);
+  if (min < -5) return `dans ${String(Math.round(-min / 60 * 10) / 10).replace('.', ',')} h ⚠️ (heure de la montre en avance)`;
   if (min < 60) return `il y a ${min} min`;
   const h = Math.floor(min / 60);
   return h < 48 ? `il y a ${h} h ${String(min % 60).padStart(2, '0')}` : `il y a ${Math.floor(h / 24)} jours`;
@@ -1569,6 +1582,7 @@ function htmlDiagGarmin() {
   const acts = (d.activites || []).map((a) => `<li><span>${esc(a.titre || 'Activité')} · ${jour(a.debut)}</span><b>${hm(a.debut)}–${hm(a.fin)}</b></li>`).join('');
   let conseil = '';
   if (!d.fcEchantillons || !garminOk) conseil = "Garmin Connect n'envoie rien à Health Connect. Dans Garmin Connect : Plus (☰) › Paramètres › Applications connectées › Health Connect › active toutes les données. Puis synchronise ta montre et refais le test.";
+  else if (d.derniereFc - Date.now() > 5 * 60000) conseil = "Ta montre enregistre avec une heure en avance sur le téléphone. Règle-la : MENU › Système › Heure › Auto, puis synchronise. En attendant, Cali te laisse choisir l'activité à associer à ta séance.";
   else if (Date.now() - d.derniereFc > 3 * 3600000) conseil = 'Les données arrivent, mais la dernière date de plusieurs heures : synchronise ta montre dans Garmin Connect avant de récupérer une séance.';
   else if (!(d.activites || []).length) conseil = "La fréquence cardiaque arrive bien. Pour des séances plus précises, lance aussi une activité sur la montre pendant l'entraînement.";
   else conseil = 'Tout fonctionne : après chaque séance, synchronise la montre puis touche « Récupérer les données Garmin ».';
@@ -1589,7 +1603,13 @@ function htmlGarmin(s) {
     return `<div class="garmin">${note}<div class="row entre"><b>♥ Garmin</b><span>moy <b>${g.fcMoy}</b> · max <b>${g.fcMax}</b> bpm${g.kcal ? ` · ${Math.round(g.kcal)} kcal` : ''}</span></div>${spark}</div>`;
   }
   const msg = Garmin.messages[s.id];
-  return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ ${msg ? 'Réessayer' : 'Récupérer les données Garmin'}</button>${msg ? `<div class="alerte orange garmin-msg">${esc(msg)}</div>` : ''}` : '';
+  const choix = Garmin.choix[s.id] || [];
+  const hm = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const jr = (ms) => new Date(ms).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+  return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ ${msg ? 'Réessayer' : 'Récupérer les données Garmin'}</button>
+    ${choix.length ? `<div class="garmin-choix"><div class="muted" style="font-size:13px">Choisis l'activité de ta montre qui correspond à cette séance :</div>
+      ${choix.map((a) => `<button class="btn petit" data-a="garmin-act" data-id="${s.id}" data-d="${a.debut}" data-f="${a.fin}">⌚ ${esc(a.titre || 'Activité')} · ${jr(a.debut)} ${hm(a.debut)}–${hm(a.fin)}</button>`).join('')}</div>`
+      : msg ? `<div class="alerte orange garmin-msg">${esc(msg)}</div>` : ''}` : '';
 }
 
 /* Lecture du menu en photo (appli Android : reconnaissance de texte sur le téléphone) */
@@ -2250,7 +2270,7 @@ function vuePlus() {
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v2.4 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v2.5 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -2694,6 +2714,12 @@ const ACTIONS = {
   'fin-ressenti': (d) => { S.fin.ressenti = d.z; rendreOverlay(); },
   'fin-sauver': () => sauverFin(),
   'fin-annuler': () => { if (confirm('Supprimer cette séance sans l’enregistrer ?')) { S.fin = null; garderEcran(false); rendre(); } },
+  'garmin-act': async (d, el) => {
+    const s = store.get(d.id); if (!s) return;
+    el.disabled = true; el.textContent = 'Lecture…';
+    await Garmin.associer(s, +d.d, +d.f);
+    if (S.fin && S.fin.seance && S.fin.seance.id === s.id) rendreOverlay(); else rendre();
+  },
   'garmin-diag': async () => {
     S.garminDiag = { enCours: true }; rendre();
     S.garminDiag = await Garmin.diag(); rendre();
