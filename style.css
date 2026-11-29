@@ -351,3 +351,15 @@ svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
 
 .btn .sous { display: block; font-size: 11px; font-weight: 600; opacity: .75; }
 .btn:has(.sous) { flex-direction: column; gap: 0; }
+
+.col-ic { display: flex; align-items: center; gap: 4px; flex: none; }
+.ed-exo { margin-top: 10px; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ligne); }
+.grille3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.grille4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.grille4 label.champ { font-size: 11px; margin-top: 4px; }
+.grille4 input, .ed-serie input { padding: 10px 8px; min-height: 46px; text-align: center; }
+.ed-series { display: grid; gap: 6px; margin-bottom: 8px; }
+.ed-serie { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px; align-items: center; }
+.grille3 { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr); }
+.grille3 input, .grille4 input { min-width: 0; font-size: 15px; padding-left: 6px; padding-right: 6px; }
+.col-ic .x, .ed-exo .x { border: 1px solid var(--ligne); background: rgba(255, 255, 255, .05); color: var(--texte); border-radius: 10px; font-size: 18px; min-width: 40px; min-height: 40px; }

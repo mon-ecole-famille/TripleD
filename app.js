@@ -1765,6 +1765,151 @@ function vueAccueil() {
 }
 
 /* ----- Séance ----- */
+/* ---------- Mes séances : préparer (modèle) ou noter après coup (journal) ---------- */
+function nomsExercicesConnus() {
+  const n = new Set();
+  FAMILLES.forEach((f) => f.paliers.forEach((pa) => n.add(pa[0])));
+  BANQUE.forEach((b) => n.add(b[1]));
+  Object.values(ACCESSOIRES).forEach((a) => n.add(a.nom));
+  [...ABDOS_DEBUTANT, ...ABDOS_AVANCE].forEach((a) => n.add(a));
+  Object.values(MACHINES).forEach((m) => n.add(m.nom));
+  ['Burpees', 'Mountain climbers', 'Corde à sauter', 'Assault bike', 'Kettlebell swing', 'Pompes', 'Tractions', 'Dips'].forEach((x) => n.add(x));
+  store.liste('modele').forEach((m) => (m.exos || []).forEach((e) => n.add(e.nom)));
+  return [...n].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+function exoVide(nom) {
+  const b = BANQUE.find((x) => x[1] === nom);
+  if (b) return { nom, s: b[3], cible: b[5], u: b[9] || 'r', repos: b[6], kg: '', series: [], charges: [] };
+  for (const f of FAMILLES) { const pa = f.paliers.find((x) => x[0] === nom); if (pa) return { nom, s: pa[1], cible: pa[2], u: pa[3], repos: f.repos, kg: '', series: [], charges: [] }; }
+  const machine = Object.values(MACHINES).find((m) => m.nom === nom);
+  if (machine) return { nom, s: 1, cible: 900, u: 's', repos: 60, kg: '', series: [], charges: [] };
+  return { nom, s: 3, cible: 10, u: 'r', repos: 90, kg: '', series: [], charges: [] };
+}
+function htmlMesSeances() {
+  const modeles = store.liste('modele', S.profil).sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr'));
+  return `<div class="card">
+    <div class="label">Mes séances</div>
+    ${modeles.length ? `<ul class="liste">${modeles.map((m) => `<li><div><b>${esc(m.nom)}</b><div class="muted">${(m.exos || []).length} exercices · ${esc((m.exos || []).map((e) => e.nom).slice(0, 3).join(', '))}${(m.exos || []).length > 3 ? '…' : ''}</div></div>
+      <div class="col-ic"><button class="btn petit primaire" data-a="ed-lancer" data-id="${m.id}">▶</button><button class="x" data-a="ed-modele" data-id="${m.id}" aria-label="Modifier">✎</button></div></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin-top:0">Prépare tes propres séances, avec tes exercices, tes séries et tes charges, puis lance-les avec le minuteur et la voix.</p>'}
+    <div class="row2"><button class="btn" data-a="ed-nouveau-modele">＋ Créer une séance</button><button class="btn" data-a="ed-nouveau-journal">✎ Noter une séance faite</button></div>
+  </div>`;
+}
+function ouvrirEditeur(mode, src) {
+  const base = { mode, id: src ? src.id : null, nom: src ? (src.nom || src.genre || '') : '', date: src && src.date ? src.date : auj(),
+    heure: src && src.heure ? src.heure : new Date().toTimeString().slice(0, 5), duree: src && src.duree_min ? src.duree_min : 60,
+    ressenti: src && src.ressenti ? src.ressenti : 'Bien', exos: [] };
+  if (src && src.exos) {
+    base.exos = src.exos.map((e) => ({ nom: e.nom, s: e.s || (e.series ? e.series.length : 3), cible: e.cible || 10, u: e.u || 'r', repos: e.repos || 90,
+      kg: e.kg != null ? e.kg : '', series: (e.series || []).slice(), charges: (e.charges || []).slice() }));
+  }
+  if (mode === 'journal') base.exos.forEach((e) => { while (e.series.length < e.s) e.series.push(''); });
+  S.editeur = base;
+  rendreOverlay();
+}
+// Relit le formulaire affiché dans l'état de l'éditeur
+function lireEditeur() {
+  const E = S.editeur;
+  if (!E) return;
+  const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
+  const n = (id) => { const x = v(id); if (x == null || x === '') return ''; const f = +x.replace(',', '.'); return isFinite(f) ? f : ''; };
+  if (v('ed-nom') != null) E.nom = v('ed-nom');
+  if (v('ed-date')) E.date = v('ed-date');
+  if (v('ed-heure')) E.heure = v('ed-heure');
+  if (n('ed-duree') !== '') E.duree = n('ed-duree');
+  E.exos.forEach((e, i) => {
+    if (v(`ed-${i}-u`)) e.u = v(`ed-${i}-u`);
+    if (E.mode === 'modele') {
+      if (n(`ed-${i}-s`) !== '') e.s = Math.max(1, Math.round(n(`ed-${i}-s`)));
+      if (n(`ed-${i}-c`) !== '') e.cible = Math.max(1, Math.round(n(`ed-${i}-c`)));
+      if (n(`ed-${i}-r`) !== '') e.repos = Math.max(0, Math.round(n(`ed-${i}-r`)));
+      e.kg = n(`ed-${i}-kg`);
+    } else {
+      e.series = e.series.map((_, k) => n(`ed-${i}-r${k}`));
+      e.charges = e.series.map((_, k) => n(`ed-${i}-k${k}`));
+    }
+  });
+}
+function htmlEditeur() {
+  const E = S.editeur;
+  const journal = E.mode === 'journal';
+  const noms = nomsExercicesConnus();
+  const exoHtml = (e, i) => `<div class="ed-exo">
+    <div class="row entre"><b>${i + 1}. ${esc(e.nom)}</b>
+      <div class="col-ic"><button class="x" data-a="ed-monter" data-i="${i}" aria-label="Monter">↑</button><button class="x" data-a="ed-retirer" data-i="${i}" aria-label="Retirer">×</button></div></div>
+    <div class="chips" style="margin:6px 0">
+      <button class="chip ${e.u === 'r' ? 'actif' : ''}" data-a="ed-unite" data-i="${i}" data-u="r">Répétitions</button>
+      <button class="chip ${e.u === 's' ? 'actif' : ''}" data-a="ed-unite" data-i="${i}" data-u="s">Secondes</button></div>
+    ${journal ? `<div class="ed-series">${e.series.map((r, k) => `<div class="ed-serie"><span class="muted">S${k + 1}</span>
+        <input id="ed-${i}-r${k}" type="number" inputmode="numeric" placeholder="${e.u === 's' ? 'sec' : 'reps'}" value="${r === '' || r == null ? '' : r}">
+        <input id="ed-${i}-k${k}" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${e.charges[k] === '' || e.charges[k] == null || e.charges[k] === 0 ? '' : e.charges[k]}"></div>`).join('')}</div>
+      <button class="btn petit" data-a="ed-serie" data-i="${i}">＋ Série</button>`
+    : `<div class="grille4">
+        <div><label class="champ">Séries</label><input id="ed-${i}-s" type="number" inputmode="numeric" value="${e.s}"></div>
+        <div><label class="champ">${e.u === 's' ? 'Secondes' : 'Reps'}</label><input id="ed-${i}-c" type="number" inputmode="numeric" value="${e.cible}"></div>
+        <div><label class="champ">Charge kg</label><input id="ed-${i}-kg" type="number" inputmode="decimal" step="0.5" placeholder="—" value="${e.kg === '' || e.kg == null ? '' : e.kg}"></div>
+        <div><label class="champ">Repos s</label><input id="ed-${i}-r" type="number" inputmode="numeric" value="${e.repos}"></div>
+      </div>`}
+  </div>`;
+  return `<div class="run-top"><button class="btn-ic" data-a="ed-fermer">✕</button><div>${journal ? (E.id ? 'Modifier la séance' : 'Noter une séance faite') : (E.id ? 'Modifier ma séance' : 'Créer ma séance')}</div><span style="width:48px"></span></div>
+  <div style="padding:12px 0 8px">
+    <label class="champ">Nom de la séance</label><input id="ed-nom" placeholder="${journal ? 'Ex : Pecs-dos salle' : 'Ex : Push lourd'}" value="${esc(E.nom)}">
+    ${journal ? `<div class="grille3">
+      <div><label class="champ">Date</label><input id="ed-date" type="date" value="${E.date}"></div>
+      <div><label class="champ">Heure</label><input id="ed-heure" type="time" value="${E.heure}"></div>
+      <div><label class="champ">Durée (min)</label><input id="ed-duree" type="number" inputmode="numeric" value="${E.duree}"></div></div>` : ''}
+    <div class="label" style="margin-top:16px">Exercices</div>
+    ${E.exos.map(exoHtml).join('') || '<p class="muted">Ajoute ton premier exercice ci-dessous.</p>'}
+    <label class="champ">Ajouter un exercice (choisis ou écris le tien)</label>
+    <div class="row"><input id="ed-ajout" list="ed-liste" placeholder="Ex : Développé couché à la barre"><button class="btn petit primaire" data-a="ed-ajouter">＋</button></div>
+    <datalist id="ed-liste">${noms.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+    ${journal ? `<div class="label" style="margin-top:16px">Ressenti</div>
+      <div class="chips">${['Facile', 'Bien', 'Dur', 'Très dur'].map((z) => `<button class="chip ${E.ressenti === z ? 'actif' : ''}" data-a="ed-ressenti" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
+  </div>
+  <button class="btn primaire xl" data-a="ed-sauver">${journal ? 'Enregistrer dans mon historique' : 'Enregistrer ma séance'}</button>
+  ${!journal ? '<button class="btn" data-a="ed-sauver-lancer">Enregistrer et lancer maintenant</button>' : ''}
+  ${E.id ? `<button class="btn danger" data-a="ed-supprimer">Supprimer</button>` : ''}`;
+}
+async function sauverEditeur() {
+  lireEditeur();
+  const E = S.editeur;
+  if (!E.exos.length) { toast('Ajoute au moins un exercice'); return null; }
+  if (E.mode === 'modele') {
+    const it = (E.id && store.get(E.id)) || { type: 'modele', profil: S.profil };
+    it.nom = E.nom || 'Ma séance';
+    it.exos = E.exos.map((e) => ({ nom: e.nom, s: e.s, cible: e.cible, u: e.u, repos: e.repos, kg: e.kg === '' ? null : e.kg }));
+    await store.sauver(it);
+    toast('Séance enregistrée');
+    return it;
+  }
+  const it = (E.id && store.get(E.id)) || { type: 'seance', profil: S.profil, douleur: 'Aucune', manuel: true };
+  const exos = E.exos.map((e) => {
+    const series = [], charges = [];
+    e.series.forEach((r, k) => { if (r !== '' && r != null) { series.push(r); charges.push(e.charges[k] === '' || e.charges[k] == null ? 0 : e.charges[k]); } });
+    const o = { nom: e.nom, s: series.length, cible: e.cible, u: e.u, series };
+    if (charges.some((c) => c > 0)) o.charges = charges;
+    return o;
+  }).filter((e) => e.series.length);
+  if (!exos.length) { toast('Remplis au moins une série'); return null; }
+  Object.assign(it, { genre: E.nom || 'Séance libre', date: E.date || auj(), heure: E.heure, duree_min: E.duree || null, ressenti: E.ressenti, exos });
+  const debut = new Date(`${it.date}T${it.heure || '12:00'}:00`).getTime();
+  it.debut_ms = debut; it.fin_ms = debut + (it.duree_min || 60) * 60000;
+  await store.sauver(it);
+  toast('Séance ajoutée à ton historique');
+  return it;
+}
+function lancerModele(m) {
+  const exos = (m.exos || []).map((e) => {
+    const charge = e.kg != null && e.kg !== '';
+    const c = charge ? conseilCharge(S.profil, e.nom, e.cible, 2.5) : null;
+    return { cle: 'perso:' + e.nom, fam: null, palier: null, nom: e.nom, s: e.s, min: e.u === 's' ? e.cible : Math.max(1, Math.round(e.cible * 0.75)), cible: e.cible,
+      u: e.u, repos: e.repos, note: '', charge, inc: 2.5,
+      chargeDepart: charge ? (c && c.charge ? Math.max(c.charge, 0) : e.kg) : 0, chargeMsg: charge ? (c && c.charge ? c.msg : `Charge prévue : ${nf(e.kg, 1)} kg`) : '' };
+  });
+  if (!exos.length) return toast('Cette séance est vide');
+  demarrerSeance({ genre: m.nom || 'Ma séance', exos, ajust: { delta: 0, msg: '' }, decharge: false });
+}
+
 function htmlCiblee() {
   const C = S.ciblee;
   const sess = C.groupes.length ? construireCiblee(S.profil, C.groupes, C.finisher, S.checkin) : null;
@@ -1804,13 +1949,14 @@ function vueSeance() {
     <button class="btn" data-a="matin-choix">Séance du matin (cardio, abdos, étirements)</button>
     <div class="row2"><button class="btn" data-a="mission-choix">Mode mission</button><button class="btn" data-a="mobilite">Mobilité</button></div>
   </div>
+  ${htmlMesSeances()}
   ${htmlCiblee()}
   <div class="card">
     <div class="label">Dernières séances</div>
     ${hist.length ? `<ul class="liste">${hist.map((s) => `<li><div><b>${esc(s.genre)}</b> <span class="muted">${fmtDate(s.date)}</span>
       <div class="muted">${s.duree_min ? s.duree_min + ' min · ' : ''}${cardiosDe(s).length || s.abdosTours ? [...cardiosDe(s).map((c) => esc(MACHINES[c.machine].nom) + ' ' + c.minutes + ' min' + (c.distance ? ' (' + nf(c.distance, 2) + ' km)' : '') + (c.kcal ? ' ' + c.kcal + ' kcal' : '')), s.abdosTours ? 'abdos ×' + s.abdosTours : ''].filter(Boolean).join(' + ') : volumeSeance(s) + ' reps'}${s.douleur && s.douleur !== 'Aucune' ? ' · douleur ' + esc(s.douleur.toLowerCase()) : ''}</div>
       ${htmlGarmin(s)}</div>
-      <button class="x" data-a="suppr" data-id="${s.id}" aria-label="Supprimer">×</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance pour l’instant. La première est la plus importante.</p>'}
+      <div class="col-ic"><button class="x" data-a="ed-modifier" data-id="${s.id}" aria-label="Modifier">✎</button><button class="x" data-a="suppr" data-id="${s.id}" aria-label="Supprimer">×</button></div></li>`).join('')}</ul>` : '<p class="muted">Aucune séance pour l’instant. La première est la plus importante.</p>'}
   </div>`;
 }
 
@@ -2061,7 +2207,7 @@ function vuePlus() {
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v2.2 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v2.3 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -2072,6 +2218,7 @@ function rendreOverlay() {
   if (S.fin) { ov.hidden = false; ov.innerHTML = htmlFin(); return; }
   if (S.choixMission) { ov.hidden = false; ov.innerHTML = htmlChoixMission(); return; }
   if (S.choixMatin) { ov.hidden = false; ov.innerHTML = htmlChoixMatin(); return; }
+  if (S.editeur) { const y = ov.scrollTop; ov.hidden = false; ov.innerHTML = htmlEditeur(); ov.scrollTop = y; return; }
   ov.hidden = true; ov.innerHTML = '';
 }
 
@@ -2424,6 +2571,32 @@ const ACTIONS = {
       runSuivant(false); lancerRepos(Math.min(90, e.repos), () => rendreOverlay());
     } else terminerRun();
   },
+  'ed-nouveau-modele': () => ouvrirEditeur('modele'),
+  'ed-nouveau-journal': () => ouvrirEditeur('journal'),
+  'ed-modele': (d) => { const m = store.get(d.id); if (m) ouvrirEditeur('modele', m); },
+  'ed-modifier': (d) => { const s = store.get(d.id); if (s) ouvrirEditeur('journal', s); },
+  'ed-lancer': (d) => { const m = store.get(d.id); if (m) lancerModele(m); },
+  'ed-fermer': () => { S.editeur = null; rendreOverlay(); },
+  'ed-ajouter': () => {
+    lireEditeur();
+    const nom = val('ed-ajout');
+    if (!nom) return toast("Écris ou choisis un exercice");
+    const e = exoVide(nom);
+    if (S.editeur.mode === 'journal') e.series = Array(e.s).fill('');
+    S.editeur.exos.push(e); rendreOverlay();
+    const champ = document.getElementById('ed-ajout'); if (champ) champ.scrollIntoView({ block: 'center' });
+  },
+  'ed-retirer': (d) => { lireEditeur(); S.editeur.exos.splice(+d.i, 1); rendreOverlay(); },
+  'ed-monter': (d) => { lireEditeur(); const i = +d.i; if (i > 0) { const x = S.editeur.exos; [x[i - 1], x[i]] = [x[i], x[i - 1]]; } rendreOverlay(); },
+  'ed-unite': (d) => { lireEditeur(); S.editeur.exos[+d.i].u = d.u; rendreOverlay(); },
+  'ed-serie': (d) => { lireEditeur(); const e = S.editeur.exos[+d.i]; e.series.push(''); e.charges.push(e.charges.length ? e.charges[e.charges.length - 1] : ''); rendreOverlay(); },
+  'ed-ressenti': (d) => { lireEditeur(); S.editeur.ressenti = d.z; rendreOverlay(); },
+  'ed-sauver': async () => { const r = await sauverEditeur(); if (r) { S.editeur = null; rendre(); } },
+  'ed-sauver-lancer': async () => { const r = await sauverEditeur(); if (r) { S.editeur = null; rendre(); lancerModele(r); } },
+  'ed-supprimer': async () => {
+    const it = S.editeur.id && store.get(S.editeur.id);
+    if (it && confirm('Supprimer définitivement ?')) { await store.supprimer(it); S.editeur = null; rendre(); }
+  },
   'cib-groupe': (d) => { const g = S.ciblee.groupes; const i = g.indexOf(d.g); if (i >= 0) g.splice(i, 1); else g.push(d.g); rendre(); },
   'cib-fin': (d) => { S.ciblee.finisher = d.f; rendre(); },
   'cib-go': () => {
@@ -2672,6 +2845,7 @@ if (IS_BROWSER) {
     if (S.fin) { if (S.fin.enregistre) ACTIONS['fin-fermer'](); return true; }
     if (S.choixMission) { S.choixMission = false; rendreOverlay(); return true; }
     if (S.choixMatin) { S.choixMatin = null; rendreOverlay(); return true; }
+    if (S.editeur) { S.editeur = null; rendreOverlay(); return true; }
     if (S.vue !== 'accueil') { S.vue = 'accueil'; window.scrollTo(0, 0); rendre(); return true; }
     return false;
   };
