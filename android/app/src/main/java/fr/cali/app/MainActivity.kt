@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     private var ttsPret = false
     private var focus: AudioFocusRequest? = null
-    private var garminEnAttente: Triple<Long, Long, String>? = null
+    private var actionEnAttente: Pair<String, () -> Unit>? = null
     private var ocrId: String? = null
     private var photoUri: Uri? = null
 
@@ -80,12 +80,12 @@ class MainActivity : ComponentActivity() {
     private val demandePerms = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) { accordees ->
-        val att = garminEnAttente ?: return@registerForActivityResult
-        garminEnAttente = null
+        val att = actionEnAttente ?: return@registerForActivityResult
+        actionEnAttente = null
         if (accordees.contains(HealthPermission.getReadPermission(HeartRateRecord::class))) {
-            lancerLecture(att.first, att.second, att.third)
+            att.second()
         } else {
-            repondreGarmin(att.third, JSONObject().put("erreur", "Autorisation Health Connect refusée"))
+            repondreGarmin(att.first, JSONObject().put("erreur", "Autorisation refusée. Ouvre Health Connect › Autorisations des applis › Cali, et autorise la fréquence cardiaque, les exercices et les calories."))
         }
     }
 
@@ -240,12 +240,13 @@ class MainActivity : ComponentActivity() {
 
     /* ---------------- Garmin via Health Connect ---------------- */
 
-    private fun lireGarmin(debut: Long, fin: Long, id: String) {
+    /** Vérifie Health Connect et les autorisations, puis exécute l'action. */
+    private fun avecSante(id: String, action: () -> Unit) {
         val statut = HealthConnectClient.getSdkStatus(this)
         if (statut != HealthConnectClient.SDK_AVAILABLE) {
             val msg = if (statut == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED)
-                "Installe ou mets à jour Health Connect depuis le Play Store"
-            else "Health Connect n'est pas disponible sur ce téléphone"
+                "Installe ou mets à jour Health Connect depuis le Play Store, puis réessaie."
+            else "Health Connect n'est pas disponible sur ce téléphone (il faut Android 9 minimum et l'appli Health Connect)."
             repondreGarmin(id, JSONObject().put("erreur", msg))
             return
         }
@@ -254,29 +255,65 @@ class MainActivity : ComponentActivity() {
             try {
                 val accordees = client.permissionController.getGrantedPermissions()
                 if (!accordees.contains(HealthPermission.getReadPermission(HeartRateRecord::class))) {
-                    garminEnAttente = Triple(debut, fin, id)
+                    actionEnAttente = id to action
                     demandePerms.launch(permsSante)
-                } else {
-                    lancerLecture(debut, fin, id)
-                }
+                } else action()
             } catch (e: Exception) {
                 repondreGarmin(id, JSONObject().put("erreur", "Health Connect : ${e.message}"))
             }
         }
     }
 
-    private fun lancerLecture(debut: Long, fin: Long, id: String) {
+    private fun lireGarmin(debut: Long, fin: Long, id: String) = avecSante(id) { lancerLecture(debut, fin, id) }
+    private fun diagGarmin(id: String) = avecSante(id) { lancerDiag(id) }
+
+    /** Lit toutes les pages de fréquence cardiaque d'un créneau. */
+    private suspend fun lireFc(client: HealthConnectClient, t0: Instant, t1: Instant): List<HeartRateRecord> {
+        val tout = mutableListOf<HeartRateRecord>()
+        var jeton: String? = null
+        var pages = 0
+        do {
+            val rep = client.readRecords(
+                ReadRecordsRequest(HeartRateRecord::class, TimeRangeFilter.between(t0, t1), pageSize = 1000, pageToken = jeton)
+            )
+            tout.addAll(rep.records)
+            jeton = rep.pageToken
+            pages++
+        } while (!jeton.isNullOrEmpty() && pages < 10)
+        return tout
+    }
+
+    private fun heure(ms: Long): String =
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(5)
+
+    private fun lancerLecture(debutDemande: Long, finDemande: Long, id: String) {
         val client = HealthConnectClient.getOrCreate(this)
         lifecycleScope.launch {
             val res = JSONObject()
-            val t0 = Instant.ofEpochMilli(debut)
-            val t1 = Instant.ofEpochMilli(fin)
-            val filtre = TimeRangeFilter.between(t0, t1)
             try {
-                val enregs = client.readRecords(ReadRecordsRequest(HeartRateRecord::class, filtre)).records
-                val ech = enregs.flatMap { it.samples }
-                    .filter { !it.time.isBefore(t0) && !it.time.isAfter(t1) }
-                    .sortedBy { it.time }
+                var debut = debutDemande
+                var fin = finDemande
+                var ech = lireFc(client, Instant.ofEpochMilli(debut), Instant.ofEpochMilli(fin))
+                    .flatMap { it.samples }
+                    .filter { it.time.toEpochMilli() in debut..fin }
+                // Rien sur le créneau : on cherche l'activité de la montre la plus proche (± 2 h)
+                if (ech.isEmpty()) {
+                    val large = TimeRangeFilter.between(Instant.ofEpochMilli(debut - 7_200_000L), Instant.ofEpochMilli(fin + 7_200_000L))
+                    val sessions = try { client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, large)).records } catch (_: Exception) { emptyList() }
+                    val proche = sessions.minByOrNull { sess ->
+                        val a = sess.startTime.toEpochMilli(); val b = sess.endTime.toEpochMilli()
+                        val chevauche = minOf(b, fin) - maxOf(a, debut)
+                        if (chevauche > 0) -chevauche else minOf(kotlin.math.abs(a - fin), kotlin.math.abs(b - debut))
+                    }
+                    if (proche != null) {
+                        debut = proche.startTime.toEpochMilli()
+                        fin = proche.endTime.toEpochMilli()
+                        ech = lireFc(client, proche.startTime, proche.endTime).flatMap { it.samples }
+                            .filter { it.time.toEpochMilli() in debut..fin }
+                        res.put("ajuste", "Activité de la montre trouvée de ${heure(debut)} à ${heure(fin)}")
+                    }
+                }
+                ech = ech.sortedBy { it.time }
                 res.put("n", ech.size)
                 if (ech.isNotEmpty()) {
                     val v = ech.map { it.beatsPerMinute }
@@ -292,15 +329,47 @@ class MainActivity : ComponentActivity() {
                     val agg = client.aggregate(
                         AggregateRequest(
                             setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL, TotalCaloriesBurnedRecord.ENERGY_TOTAL),
-                            filtre
+                            TimeRangeFilter.between(Instant.ofEpochMilli(debut), Instant.ofEpochMilli(fin))
                         )
                     )
                     agg[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.let { res.put("kcalActives", it.inKilocalories.roundToInt()) }
                     agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.let { res.put("kcalTotales", it.inKilocalories.roundToInt()) }
                 } catch (_: Exception) { }
+            } catch (e: SecurityException) {
+                res.put("erreur", "Autorisation Health Connect manquante")
+            } catch (e: Exception) {
+                res.put("erreur", "Lecture impossible : ${e.message}")
+            }
+            repondreGarmin(id, res)
+        }
+    }
+
+    /** Diagnostic : ce que Health Connect contient sur les 48 dernières heures. */
+    private fun lancerDiag(id: String) {
+        val client = HealthConnectClient.getOrCreate(this)
+        lifecycleScope.launch {
+            val res = JSONObject().put("ok", true)
+            try {
+                val maintenant = Instant.now()
+                val t0 = maintenant.minusSeconds(48 * 3600L)
+                val fc = lireFc(client, t0, maintenant)
+                val ech = fc.flatMap { it.samples }
+                res.put("fcEchantillons", ech.size)
+                ech.maxByOrNull { it.time }?.let { res.put("derniereFc", it.time.toEpochMilli()); res.put("derniereValeur", it.beatsPerMinute) }
+                res.put("sources", JSONArray(fc.map { it.metadata.dataOrigin.packageName }.distinct()))
+                val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, TimeRangeFilter.between(t0, maintenant))).records
+                val liste = JSONArray()
+                sessions.sortedByDescending { it.startTime }.take(6).forEach { sess ->
+                    liste.put(JSONObject()
+                        .put("debut", sess.startTime.toEpochMilli())
+                        .put("fin", sess.endTime.toEpochMilli())
+                        .put("titre", sess.title ?: "")
+                        .put("source", sess.metadata.dataOrigin.packageName))
+                }
+                res.put("activites", liste)
                 try {
-                    val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, filtre)).records
-                    res.put("activites", sessions.size)
+                    val agg = client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), TimeRangeFilter.between(maintenant.minusSeconds(24 * 3600L), maintenant)))
+                    agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.let { res.put("kcal24h", it.inKilocalories.roundToInt()) }
                 } catch (_: Exception) { }
             } catch (e: SecurityException) {
                 res.put("erreur", "Autorisation Health Connect manquante")
@@ -376,6 +445,11 @@ class MainActivity : ComponentActivity() {
                     repondreOcr(JSONObject().put("erreur", "Appareil photo indisponible : ${e.message}"))
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun garminDiag(id: String) {
+            runOnUiThread { diagGarmin(id) }
         }
 
         @JavascriptInterface

@@ -1509,21 +1509,28 @@ create trigger t_plus_recent before update on sync_items
 const Garmin = {
   dispo() { return !!(IS_BROWSER && window.CaliAndroid && window.CaliAndroid.garmin); },
   attentes: {},
-  lire(debutMs, finMs) {
+  messages: {},
+  appel(fn) {
     return new Promise((ok) => {
       const id = 'g' + Date.now();
       this.attentes[id] = ok;
-      try { window.CaliAndroid.garmin(String(Math.round(debutMs)), String(Math.round(finMs)), id); }
-      catch (e) { delete this.attentes[id]; ok({ erreur: 'Fonction indisponible' }); }
+      try { fn(id); }
+      catch (e) { delete this.attentes[id]; ok({ erreur: 'Fonction indisponible : réinstalle la dernière version de Cali' }); }
       setTimeout(() => { if (this.attentes[id]) { delete this.attentes[id]; ok({ erreur: 'Pas de réponse de Health Connect' }); } }, 120000);
     });
   },
+  lire(debutMs, finMs) { return this.appel((id) => window.CaliAndroid.garmin(String(Math.round(debutMs)), String(Math.round(finMs)), id)); },
+  diag() { return this.appel((id) => window.CaliAndroid.garminDiag(id)); },
   async pourSeance(s) {
     const debut = s.debut_ms || new Date(`${s.date}T${s.heure || '12:00'}:00`).getTime();
     const fin = s.fin_ms || debut + (s.duree_min || 60) * 60000;
     const r = await this.lire(debut - 5 * 60000, fin + 10 * 60000);
-    if (r.erreur) { toast(r.erreur); return null; }
-    if (!r.n) { toast('Aucune donnée : synchronise ta montre dans Garmin Connect, puis réessaie'); return null; }
+    if (r.erreur) { this.messages[s.id] = r.erreur; return null; }
+    if (!r.n) {
+      this.messages[s.id] = "Aucune fréquence cardiaque de ta montre pour cette séance dans Health Connect. 1) Ouvre Garmin Connect et synchronise la montre. 2) Attends une minute. 3) Réessaie. Si rien ne vient, fais « Tester la connexion Garmin » dans Plus.";
+      return null;
+    }
+    this.messages[s.id] = r.ajuste || '';
     s.garmin = { fcMoy: r.fcMoy, fcMax: r.fcMax, fcMin: r.fcMin, kcal: r.kcalActives || r.kcalTotales || null, courbe: r.courbe || [], lu_le: new Date().toISOString() };
     await store.sauver(s);
     Voix.dire(`Données Garmin récupérées. Fréquence cardiaque moyenne ${r.fcMoy}, maximum ${r.fcMax}.`, false);
@@ -1536,6 +1543,38 @@ if (IS_BROWSER) window.caliGarmin = (id, json) => {
   delete Garmin.attentes[id];
   try { ok(typeof json === 'string' ? JSON.parse(json) : json); } catch (e) { ok({ erreur: 'Réponse illisible' }); }
 };
+const NOMS_APPLIS = { 'com.garmin.android.apps.connectmobile': 'Garmin Connect', 'com.google.android.apps.fitness': 'Google Fit', 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.healthdata': 'Health Connect' };
+function ilYa(ms) {
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `il y a ${h} h ${String(min % 60).padStart(2, '0')}` : `il y a ${Math.floor(h / 24)} jours`;
+}
+function htmlDiagGarmin() {
+  const d = S.garminDiag;
+  if (!d) return '';
+  if (d.enCours) return '<p class="muted">Lecture de Health Connect…</p>';
+  if (d.erreur) return `<div class="alerte rouge" style="margin-top:10px">${esc(d.erreur)}</div>`;
+  const hm = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const jour = (ms) => new Date(ms).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+  const sources = (d.sources || []).map((x) => NOMS_APPLIS[x] || x);
+  const garminOk = (d.sources || []).includes('com.garmin.android.apps.connectmobile');
+  const lignes = [
+    `<li><span>Health Connect</span><b class="ok">✔ autorisé</b></li>`,
+    `<li><span>Fréquence cardiaque (48 h)</span><b class="${d.fcEchantillons ? 'ok' : 'ko'}">${d.fcEchantillons ? d.fcEchantillons + ' mesures' : 'aucune'}</b></li>`,
+    d.derniereFc ? `<li><span>Dernière mesure reçue</span><b>${d.derniereValeur} bpm, ${ilYa(d.derniereFc)}</b></li>` : '',
+    `<li><span>Envoyée par</span><b class="${garminOk ? 'ok' : 'ko'}">${sources.length ? esc(sources.join(', ')) : 'personne'}</b></li>`,
+    d.kcal24h ? `<li><span>Calories (24 h)</span><b>${d.kcal24h} kcal</b></li>` : '',
+  ].join('');
+  const acts = (d.activites || []).map((a) => `<li><span>${esc(a.titre || 'Activité')} · ${jour(a.debut)}</span><b>${hm(a.debut)}–${hm(a.fin)}</b></li>`).join('');
+  let conseil = '';
+  if (!d.fcEchantillons || !garminOk) conseil = "Garmin Connect n'envoie rien à Health Connect. Dans Garmin Connect : Plus (☰) › Paramètres › Applications connectées › Health Connect › active toutes les données. Puis synchronise ta montre et refais le test.";
+  else if (Date.now() - d.derniereFc > 3 * 3600000) conseil = 'Les données arrivent, mais la dernière date de plusieurs heures : synchronise ta montre dans Garmin Connect avant de récupérer une séance.';
+  else if (!(d.activites || []).length) conseil = "La fréquence cardiaque arrive bien. Pour des séances plus précises, lance aussi une activité sur la montre pendant l'entraînement.";
+  else conseil = 'Tout fonctionne : après chaque séance, synchronise la montre puis touche « Récupérer les données Garmin ».';
+  return `<ul class="liste diag">${lignes}</ul>${acts ? `<div class="label" style="margin-top:10px">Activités de la montre (48 h)</div><ul class="liste diag">${acts}</ul>` : ''}
+    <div class="alerte ${conseil.startsWith('Tout') ? 'vert' : 'orange'}" style="margin-top:10px">${esc(conseil)}</div>`;
+}
 function htmlGarmin(s) {
   if (s.garmin) {
     const g = s.garmin;
@@ -1546,9 +1585,11 @@ function htmlGarmin(s) {
       const pts = c.map((v, i) => `${(i / (c.length - 1)) * W},${H - ((v - mn) / (mx - mn || 1)) * (H - 6) - 3}`).join(' ');
       spark = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
     }
-    return `<div class="garmin"><div class="row entre"><b>♥ Garmin</b><span>moy <b>${g.fcMoy}</b> · max <b>${g.fcMax}</b> bpm${g.kcal ? ` · ${Math.round(g.kcal)} kcal` : ''}</span></div>${spark}</div>`;
+    const note = Garmin.messages[s.id] ? `<div class="muted" style="font-size:12px">${esc(Garmin.messages[s.id])}</div>` : '';
+    return `<div class="garmin">${note}<div class="row entre"><b>♥ Garmin</b><span>moy <b>${g.fcMoy}</b> · max <b>${g.fcMax}</b> bpm${g.kcal ? ` · ${Math.round(g.kcal)} kcal` : ''}</span></div>${spark}</div>`;
   }
-  return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ Récupérer les données Garmin</button>` : '';
+  const msg = Garmin.messages[s.id];
+  return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ ${msg ? 'Réessayer' : 'Récupérer les données Garmin'}</button>${msg ? `<div class="alerte orange garmin-msg">${esc(msg)}</div>` : ''}` : '';
 }
 
 /* Lecture du menu en photo (appli Android : reconnaissance de texte sur le téléphone) */
@@ -2201,13 +2242,15 @@ function vuePlus() {
   ${Garmin.dispo() ? `<div class="card">
     <div class="label">Garmin</div>
     <p class="muted">Cali lit ta fréquence cardiaque et tes calories enregistrées par ta montre, via Health Connect. Une seule fois : dans Garmin Connect, Paramètres › Applications connectées › Health Connect, active le partage. Après chaque séance : lance aussi une activité « Musculation » ou « Cardio » sur la montre, synchronise, puis touche « Récupérer les données Garmin ».</p>
+    <button class="btn" data-a="garmin-diag">🔎 Tester la connexion Garmin</button>
+    ${htmlDiagGarmin()}
   </div>` : ''}
   ${window.CaliAndroid ? '' : `<div class="card">
     <div class="label">Rappels</div>
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v2.3 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v2.4 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -2651,6 +2694,10 @@ const ACTIONS = {
   'fin-ressenti': (d) => { S.fin.ressenti = d.z; rendreOverlay(); },
   'fin-sauver': () => sauverFin(),
   'fin-annuler': () => { if (confirm('Supprimer cette séance sans l’enregistrer ?')) { S.fin = null; garderEcran(false); rendre(); } },
+  'garmin-diag': async () => {
+    S.garminDiag = { enCours: true }; rendre();
+    S.garminDiag = await Garmin.diag(); rendre();
+  },
   garmin: async (d, el) => {
     const s = store.get(d.id);
     if (!s) return;

@@ -363,3 +363,6 @@ svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
 .grille3 { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr); }
 .grille3 input, .grille4 input { min-width: 0; font-size: 15px; padding-left: 6px; padding-right: 6px; }
 .col-ic .x, .ed-exo .x { border: 1px solid var(--ligne); background: rgba(255, 255, 255, .05); color: var(--texte); border-radius: 10px; font-size: 18px; min-width: 40px; min-height: 40px; }
+
+.garmin-msg { margin-top: 8px; font-size: 13px; }
+.liste.diag li { font-size: 14px; padding: 8px 0; }
