@@ -338,3 +338,7 @@ svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
 .garmin-btn { width: 100%; margin-top: 8px; color: #ff8a8e; border-color: rgba(255, 90, 95, .35); }
 
 @media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
+
+.machine-ligne { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ligne); }
+.machine-ligne .chips { margin-top: 8px; }
+.machine-ligne .chip { min-height: 40px; padding: 8px 12px; font-size: 14px; }
