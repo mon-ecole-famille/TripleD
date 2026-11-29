@@ -48,4 +48,6 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
     implementation 'androidx.health.connect:connect-client:1.1.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    // Reconnaissance de texte embarquée (fonctionne sans Internet)
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

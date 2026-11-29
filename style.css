@@ -342,3 +342,12 @@ svg.anim .pr.fort { stroke-width: 3; stroke: rgba(46, 230, 255, .8); }
 .machine-ligne { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ligne); }
 .machine-ligne .chips { margin-top: 8px; }
 .machine-ligne .chip { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+
+.stepper.charge { margin-top: 10px; grid-template-columns: 64px 1fr 64px; }
+.stepper.charge button { height: 60px; font-size: 28px; }
+.stepper.charge .val { font-size: 40px; color: var(--accent2); text-shadow: 0 0 24px rgba(46, 230, 255, .35); }
+.charge-msg { font-size: 14px; color: var(--accent2); margin-top: 8px; }
+.serie small { display: block; font-size: 11px; font-weight: 700; opacity: .8; }
+
+.btn .sous { display: block; font-size: 11px; font-weight: 600; opacity: .75; }
+.btn:has(.sous) { flex-direction: column; gap: 0; }

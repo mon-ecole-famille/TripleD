@@ -32,6 +32,9 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import androidx.webkit.WebViewClientCompat
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -59,6 +62,8 @@ class MainActivity : ComponentActivity() {
     private var ttsPret = false
     private var focus: AudioFocusRequest? = null
     private var garminEnAttente: Triple<Long, Long, String>? = null
+    private var ocrId: String? = null
+    private var photoUri: Uri? = null
 
     private val attributsVoix: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -87,6 +92,36 @@ class MainActivity : ComponentActivity() {
     private val choisirFichier = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         choixFichier?.onReceiveValue(uri?.let { arrayOf(it) })
         choixFichier = null
+    }
+
+    private val prendrePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = photoUri
+        if (ok && u != null) lireTexte(u) else repondreOcr(JSONObject().put("erreur", "Photo annulée"))
+    }
+
+    private val choisirImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) lireTexte(uri) else repondreOcr(JSONObject().put("erreur", "Aucune image choisie"))
+    }
+
+    /* ---------------- Lecture du menu en photo (ML Kit, sur le téléphone) ---------------- */
+
+    private fun lireTexte(uri: Uri) {
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                .process(image)
+                .addOnSuccessListener { t -> repondreOcr(JSONObject().put("texte", t.text)) }
+                .addOnFailureListener { e -> repondreOcr(JSONObject().put("erreur", "Lecture impossible : ${e.message}")) }
+        } catch (e: Exception) {
+            repondreOcr(JSONObject().put("erreur", "Image illisible : ${e.message}"))
+        }
+    }
+
+    private fun repondreOcr(json: JSONObject) {
+        val id = ocrId ?: return
+        ocrId = null
+        val code = "window.caliOcr && window.caliOcr(${JSONObject.quote(id)}, ${JSONObject.quote(json.toString())})"
+        runOnUiThread { web.evaluateJavascript(code, null) }
     }
 
     override fun onCreate(etat: Bundle?) {
@@ -320,6 +355,26 @@ class MainActivity : ComponentActivity() {
                 prendreFocus()
                 val p = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
                 t.speak(texte, if (prioritaire) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, p, "cali" + System.nanoTime())
+            }
+        }
+
+        @JavascriptInterface
+        fun photoMenu(source: String, id: String) {
+            runOnUiThread {
+                ocrId = id
+                try {
+                    if (source == "galerie") {
+                        choisirImage.launch("image/*")
+                    } else {
+                        val dossier = File(cacheDir, "photos").apply { mkdirs() }
+                        val f = File(dossier, "menu.jpg")
+                        val u = FileProvider.getUriForFile(this@MainActivity, "fr.cali.app.fichiers", f)
+                        photoUri = u
+                        prendrePhoto.launch(u)
+                    }
+                } catch (e: Exception) {
+                    repondreOcr(JSONObject().put("erreur", "Appareil photo indisponible : ${e.message}"))
+                }
             }
         }
 

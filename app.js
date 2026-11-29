@@ -225,12 +225,31 @@ const POSES = {
     tips: ['Selle à hauteur de hanche', 'Genou presque tendu en bas', 'Buste stable, pas de balancier'] },
   ski: { props: 'sol', a: { e: [60, 24], c: [64, 14], m: [66, 4], h: [60, 46], g: [62, 59], p: [58, 72] }, b: { e: [73, 37], c: [77, 47], m: [75, 59], h: [57, 48], g: [64, 60], p: [58, 72] },
     tips: ['Bras presque tendus en haut', 'Tire avec le dos et les abdos', 'Plie un peu les genoux en bas'] },
+  developpe: { props: 'banc', a: { e: [75, 55], c: [75, 41], m: [75, 27], h: [44, 55], g: [30, 50], p: [26, 72] }, b: { e: [75, 55], c: [65, 49], m: [75, 41], h: [44, 55], g: [30, 50], p: [26, 72] },
+    tips: ['Omoplates serrées sur le banc', 'Descends contrôlé jusqu’à la poitrine', 'Pousse fort, pieds ancrés au sol'] },
+  presse: { props: 'sol', a: { e: [60, 24], c: [67, 30], m: [65, 20], h: [60, 46], g: [61, 59], p: [59, 72] }, b: { e: [60, 24], c: [62, 13], m: [61, 3], h: [60, 46], g: [61, 59], p: [59, 72] },
+    tips: ['Fessiers et abdos serrés', 'Pousse au-dessus de la tête', 'Ne cambre pas le bas du dos'] },
+  curl: { props: 'sol', a: { e: [60, 24], c: [60, 36], m: [63, 47], h: [60, 46], g: [61, 59], p: [59, 72] }, b: { e: [60, 24], c: [60, 36], m: [67, 27], h: [60, 46], g: [61, 59], p: [59, 72] },
+    tips: ['Coudes collés au corps', 'Pas d’élan avec le dos', 'Descente lente, 2 secondes'] },
+  rowing: { props: 'sol', a: { e: [74, 32], c: [74, 44], m: [74, 56], h: [48, 44], g: [56, 58], p: [54, 72] }, b: { e: [74, 32], c: [64, 34], m: [70, 45], h: [48, 44], g: [56, 58], p: [54, 72] },
+    tips: ['Dos plat, buste penché', 'Tire vers le nombril', 'Serre les omoplates en haut'] },
+  souleve: { props: 'sol', a: { e: [66, 40], c: [66, 51], m: [66, 62], h: [46, 50], g: [62, 58], p: [56, 72] }, b: { e: [60, 22], c: [60, 33], m: [61, 44], h: [58, 44], g: [59, 58], p: [56, 72] },
+    tips: ['Dos neutre du début à la fin', 'Barre collée aux jambes', 'Pousse le sol, verrouille avec les fessiers'] },
+  swing: { props: 'sol', a: { e: [66, 38], c: [62, 48], m: [56, 58], h: [46, 48], g: [60, 58], p: [56, 72] }, b: { e: [60, 22], c: [72, 24], m: [84, 24], h: [58, 44], g: [60, 58], p: [56, 72] },
+    tips: ['Mouvement de hanches, pas de squat', 'Bras relâchés, le kettlebell flotte', 'Serre les fessiers en haut'] },
+  elevation: { props: 'sol', a: { e: [60, 26], c: [54, 34], m: [50, 44], c2: [66, 34], m2: [70, 44], h: [60, 47], g: [57, 59], p: [56, 72], g2: [63, 59], p2: [64, 72] }, b: { e: [60, 26], c: [48, 27], m: [37, 27], c2: [72, 27], m2: [83, 27], h: [60, 47], g: [57, 59], p: [56, 72], g2: [63, 59], p2: [64, 72] },
+    tips: ['Coudes légèrement fléchis', 'Monte jusqu’à l’horizontale', 'Charge légère, contrôle total'] },
   etirement: { props: 'sol', a: { e: [60, 24], c: [58, 14], m: [56, 4], h: [60, 46], g: [60, 59], p: [60, 72] }, b: { e: [56, 25], c: [50, 16], m: [44, 8], h: [60, 46], g: [60, 59], p: [60, 72] }, lent: 1,
     tips: ['Étire sans à-coups', 'Respire profondément', 'Sensation de tension, jamais de douleur'] },
 };
 function motifExo(nom) {
   const n = norm(nom);
   const regles = [
+    [/nordic/, 'nordic'], [/curl|extension triceps|barre au front/, 'curl'],
+    [/developpe militaire|developpe halteres assis|kettlebell press/, 'presse'],
+    [/developpe|ecarte|pullover/, 'developpe'], [/rowing barre|rowing a la barre|rowing haltere|tirage horizontal|face pull|oiseau/, 'rowing'],
+    [/souleve|pull through/, 'souleve'], [/swing/, 'swing'], [/elevation/, 'elevation'], [/tirage poitrine/, 'traction'],
+    [/hip thrust/, 'pont'], [/goblet|squat a la barre/, 'squat'], [/corde a sauter/, 'jj'], [/assault/, 'velo'], [/pallof/, 'lateral'],
     [/australienne|rowing/, 'australienne'], [/suspension/, 'suspension'], [/traction|muscle|transition/, 'traction'], [/dips/, 'dips'],
     [/mountain/, 'climber'], [/pompe|appui sur le dos/, 'pompe'], [/pistol|shrimp/, 'pistol'], [/fente|bulgare|flechisseur/, 'fente'],
     [/jumping/, 'jj'], [/burpee|squat saute|squat/, 'squat'], [/gainage lateral/, 'lateral'], [/planche/, 'planche'],
@@ -247,6 +266,7 @@ function htmlDemo(nom, avecTips = true) {
     ${avecTips ? `<ul class="tips">${POSES[m].tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 const PROPS = {
+  banc: '<line x1="4" y1="73" x2="116" y2="73" class="pr"/><line x1="22" y1="60" x2="88" y2="60" class="pr fort"/><line x1="30" y1="60" x2="30" y2="73" class="pr"/><line x1="80" y1="60" x2="80" y2="73" class="pr"/>',
   sol: '<line x1="4" y1="73" x2="116" y2="73" class="pr"/>',
   barre: '<line x1="28" y1="9" x2="92" y2="9" class="pr fort"/><line x1="30" y1="9" x2="30" y2="2" class="pr"/><line x1="90" y1="9" x2="90" y2="2" class="pr"/>',
   barrebasse: '<line x1="4" y1="73" x2="116" y2="73" class="pr"/><line x1="70" y1="32" x2="106" y2="32" class="pr fort"/><line x1="104" y1="32" x2="104" y2="73" class="pr"/>',
@@ -275,6 +295,111 @@ function boucleAnim(ts) {
     dessinerPose(svg, (ts % periode) / periode);
   }
   requestAnimationFrame(boucleAnim);
+}
+
+/* Matériel disponible (réglable dans Plus) */
+const MATERIEL = {
+  barre: 'Barre olympique + disques', banc: 'Banc', halteres: 'Haltères', kb: 'Kettlebells', poulie: 'Machine à poulie',
+  traction: 'Barre de traction', paralleles: 'Barres parallèles', corde: 'Corde à sauter', assault: 'Assault bike',
+};
+/* Banque d'exercices ciblés : [groupe, nom, matériel requis, séries, reps min, reps max, repos (s), chargé, incrément (kg)] */
+const BANQUE = [
+  ['pecs', 'Développé couché à la barre', ['barre', 'banc'], 4, 6, 10, 150, true, 2.5],
+  ['pecs', 'Développé incliné aux haltères', ['halteres', 'banc'], 3, 8, 12, 120, true, 2],
+  ['pecs', 'Dips lestés', ['paralleles'], 3, 6, 10, 120, true, 2.5],
+  ['pecs', 'Écarté à la poulie vis-à-vis', ['poulie'], 3, 12, 15, 75, true, 2.5],
+  ['pecs', 'Développé couché aux haltères', ['halteres', 'banc'], 3, 8, 12, 120, true, 2],
+  ['pecs', 'Pullover à l’haltère', ['halteres', 'banc'], 3, 10, 12, 75, true, 2],
+  ['pecs', 'Pompes déclinées', [], 3, 12, 20, 60, false, 0],
+  ['dos', 'Tractions (lestées si facile)', ['traction'], 4, 6, 10, 150, true, 2.5],
+  ['dos', 'Rowing à la barre', ['barre'], 4, 6, 10, 120, true, 2.5],
+  ['dos', 'Rowing haltère un bras (par bras)', ['halteres', 'banc'], 3, 8, 12, 90, true, 2],
+  ['dos', 'Tirage poitrine à la poulie', ['poulie'], 3, 10, 12, 90, true, 2.5],
+  ['dos', 'Tirage horizontal à la poulie', ['poulie'], 3, 10, 12, 90, true, 2.5],
+  ['dos', 'Soulevé de terre', ['barre'], 4, 4, 6, 180, true, 5],
+  ['dos', 'Face pull à la poulie', ['poulie'], 3, 15, 20, 60, true, 2.5],
+  ['epaules', 'Développé militaire à la barre', ['barre'], 4, 6, 10, 150, true, 2.5],
+  ['epaules', 'Développé haltères assis', ['halteres', 'banc'], 3, 8, 12, 120, true, 2],
+  ['epaules', 'Élévations latérales aux haltères', ['halteres'], 4, 12, 15, 60, true, 1],
+  ['epaules', 'Élévations latérales à la poulie (par bras)', ['poulie'], 3, 12, 15, 60, true, 2.5],
+  ['epaules', 'Oiseau aux haltères', ['halteres'], 3, 12, 15, 60, true, 1],
+  ['epaules', 'Kettlebell press (par bras)', ['kb'], 3, 8, 10, 90, true, 4],
+  ['bras', 'Curl à la barre', ['barre'], 3, 8, 12, 90, true, 2.5],
+  ['bras', 'Barre au front', ['barre', 'banc'], 3, 8, 12, 90, true, 2.5],
+  ['bras', 'Curl marteau aux haltères', ['halteres'], 3, 10, 12, 75, true, 2],
+  ['bras', 'Extension triceps à la poulie (corde)', ['poulie'], 3, 12, 15, 60, true, 2.5],
+  ['bras', 'Curl incliné aux haltères', ['halteres', 'banc'], 3, 10, 12, 75, true, 1],
+  ['bras', 'Développé couché prise serrée', ['barre', 'banc'], 3, 6, 10, 120, true, 2.5],
+  ['bras', 'Curl à la poulie', ['poulie'], 3, 12, 15, 60, true, 2.5],
+  ['jambes', 'Squat à la barre', ['barre'], 4, 5, 8, 180, true, 2.5],
+  ['jambes', 'Squat bulgare aux haltères (par jambe)', ['halteres', 'banc'], 3, 8, 12, 120, true, 2],
+  ['jambes', 'Goblet squat au kettlebell', ['kb'], 3, 10, 15, 90, true, 4],
+  ['jambes', 'Fentes marchées aux haltères', ['halteres'], 3, 10, 12, 90, true, 2],
+  ['jambes', 'Mollets debout avec haltère (par jambe)', ['halteres'], 4, 12, 20, 45, true, 2],
+  ['fessiers', 'Soulevé de terre roumain', ['barre'], 4, 6, 10, 150, true, 2.5],
+  ['fessiers', 'Hip thrust à la barre', ['barre', 'banc'], 4, 8, 12, 120, true, 5],
+  ['fessiers', 'Kettlebell swing', ['kb'], 4, 15, 20, 75, true, 4],
+  ['fessiers', 'Pull-through à la poulie', ['poulie'], 3, 12, 15, 75, true, 2.5],
+  ['fessiers', 'Nordic curl négatif', [], 3, 4, 6, 90, false, 0],
+  ['abdos', 'Relevés de jambes suspendu', ['traction'], 3, 10, 15, 60, false, 0],
+  ['abdos', 'Crunch à la poulie', ['poulie'], 3, 12, 15, 60, true, 2.5],
+  ['abdos', 'Russian twist au kettlebell', ['kb'], 3, 20, 30, 45, true, 4],
+  ['abdos', 'Pallof press à la poulie (par côté)', ['poulie'], 3, 10, 12, 45, true, 2.5],
+  ['abdos', 'Planche', [], 3, 40, 60, 45, false, 0, 's'],
+];
+const GROUPES = { pecs: 'Pectoraux', dos: 'Dos', epaules: 'Épaules', bras: 'Bras', jambes: 'Jambes', fessiers: 'Fessiers / ischios', abdos: 'Abdos' };
+const FINISHERS = {
+  corde: { nom: 'Finisher : corde à sauter', mat: 'corde', s: 5, cible: 60, u: 's', repos: 30, note: '1 min de sauts, 30 s de repos' },
+  assault: { nom: 'Finisher : sprints assault bike', mat: 'assault', s: 6, cible: 20, u: 's', repos: 40, note: '20 s à fond, 40 s tranquille' },
+  kb: { nom: 'Finisher : kettlebell swings', mat: 'kb', s: 5, cible: 20, u: 'r', repos: 40, note: '20 swings explosifs' },
+};
+function materielDispo() {
+  try { const m = JSON.parse(localStorage.getItem('cali-materiel') || 'null'); if (Array.isArray(m)) return m; } catch (e) { /* rien */ }
+  return Object.keys(MATERIEL);
+}
+// Dernière charge utilisée sur un exercice et conseil de progression (double progression)
+function conseilCharge(p, nom, max, inc) {
+  const ss = seancesDe(p);
+  for (let i = ss.length - 1; i >= 0; i--) {
+    const e = (ss[i].exos || []).find((x) => x.nom === nom && x.charges && x.charges.length);
+    if (!e) continue;
+    const ch = Math.max(...e.charges);
+    if (!ch) continue;
+    const toutValide = e.series.length >= e.s && e.series.every((r) => r >= max);
+    if (toutValide && inc) return { charge: ch + inc, msg: `Tout validé la dernière fois (${e.series.join('/')} à ${nf(ch, 1)} kg) : +${nf(inc, 1)} kg !` };
+    return { charge: ch, msg: `Dernière fois : ${e.series.join('/')} à ${nf(ch, 1)} kg. Vise ${max} reps partout.` };
+  }
+  return { charge: 0, msg: 'Première fois : choisis une charge où tu fais ' + max + ' reps propres, pas plus.' };
+}
+function construireCiblee(p, groupes, finisher, ck) {
+  const dispo = new Set(materielDispo());
+  const ajust = ajustementDuJour(ck, enDecharge(p));
+  const parGroupe = groupes.length === 1 ? 5 : groupes.length === 2 ? 3 : 2;
+  // Rotation : on décale le choix selon le nombre de séances ciblées déjà faites sur ce groupe
+  const nbFaites = (g) => seancesDe(p).filter((s) => (s.groupes || []).includes(g)).length;
+  const exos = [];
+  for (const g of groupes) {
+    const possibles = BANQUE.filter((b) => b[0] === g && b[2].every((m) => dispo.has(m)));
+    if (!possibles.length) continue;
+    const base = possibles.slice(0, 2); // les mouvements de base passent en premier
+    const autres = possibles.slice(2);
+    const dec = autres.length ? nbFaites(g) % autres.length : 0;
+    const choix = [...base, ...autres.slice(dec), ...autres.slice(0, dec)].slice(0, parGroupe);
+    for (const [, nom, , series, min, max, repos, charge, inc, u] of choix) {
+      const c = charge ? conseilCharge(p, nom, max, inc) : null;
+      exos.push({ cle: 'cib:' + nom, groupe: GROUPES[g], fam: null, palier: null, nom, s: series, min, cible: max, u: u || 'r', repos, note: '',
+        charge: !!charge, inc, chargeDepart: c ? c.charge : 0, chargeMsg: c ? c.msg : '' });
+    }
+  }
+  if (finisher && FINISHERS[finisher] && dispo.has(FINISHERS[finisher].mat)) {
+    const f = FINISHERS[finisher];
+    exos.push({ cle: 'fin:' + finisher, fam: null, palier: null, nom: f.nom, s: f.s, min: f.cible, cible: f.cible, u: f.u, repos: f.repos, note: f.note, charge: false });
+  }
+  exos.forEach((e, i) => {
+    if (ajust.delta < 0) e.s = Math.max(1, e.s + ajust.delta);
+    if (ajust.delta > 0 && i === 0) e.s += 1;
+  });
+  return { genre: 'Ciblée : ' + groupes.map((g) => GROUPES[g]).join(' + '), exos, ajust, decharge: enDecharge(p), groupes };
 }
 
 const ZONES_DOULEUR = ['Épaules', 'Coudes', 'Poignets', 'Dos', 'Genoux', 'Autre'];
@@ -836,7 +961,7 @@ function jourDe(p, d) {
   const seanceFaite = store.liste('seance', p).some((s) => s.date === d && s.genre !== 'Mobilité' && s.genre !== 'Matin');
   const jsem = new Date(d + 'T12:00:00').getDay();
   const entrainement = seanceFaite || prof.programme === 'split' ? jsem !== 0 || seanceFaite : [1, 3, 5].includes(jsem);
-  return { id: `jour-${p}-${d}`, type: 'jour', profil: p, date: d, creatine: false, eau: 0, shakers: 0, entrainement };
+  return { id: `jour-${p}-${d}`, type: 'jour', profil: p, date: d, creatine: false, omega3: false, magnesium: false, eau: 0, shakers: 0, entrainement };
 }
 async function majJour(p, d, champs) {
   const j = Object.assign({}, jourDe(p, d), champs);
@@ -1426,13 +1551,37 @@ function htmlGarmin(s) {
   return Garmin.dispo() ? `<button class="btn petit garmin-btn" data-a="garmin" data-id="${s.id}">♥ Récupérer les données Garmin</button>` : '';
 }
 
+/* Lecture du menu en photo (appli Android : reconnaissance de texte sur le téléphone) */
+const Ocr = { attentes: {} };
+if (IS_BROWSER) window.caliOcr = (id, json) => {
+  const ok = Ocr.attentes[id];
+  if (!ok) return;
+  delete Ocr.attentes[id];
+  try { ok(typeof json === 'string' ? JSON.parse(json) : json); } catch (e) { ok({ erreur: 'Lecture illisible' }); }
+};
+const ENTETES = new Set(['entree', 'entrees', 'plat', 'plats', 'plat principal', 'plats principaux', 'garniture', 'garnitures', 'accompagnement',
+  'accompagnements', 'dessert', 'desserts', 'menu', 'menus', 'midi', 'soir', 'dejeuner', 'diner', 'petit dejeuner', 'lundi', 'mardi', 'mercredi',
+  'jeudi', 'vendredi', 'samedi', 'dimanche', 'ou', 'et', 'au choix', 'laitage', 'laitages', 'produit laitier', 'produits laitiers', 'bon appetit']);
+// Garde seulement les lignes de la photo qui ressemblent à des plats
+function nettoyerOcr(brut) {
+  const plats = basePlats();
+  const gardees = [];
+  for (let l of String(brut).split(/\n+/)) {
+    l = l.replace(/\d+[,.]?\d*\s*(€|eur|euros?)/gi, '').replace(/[|*_#=~]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    const n = norm(l);
+    if (n.length < 3 || ENTETES.has(n) || /^\d[\d\s]*$/.test(n)) continue;
+    if (reconnaitre(l, plats).trouves.length) gardees.push(l);
+  }
+  return { texte: gardees.join('\n'), nb: gardees.length };
+}
+
 /* ---------------------------------------------------------------------
    9. Interface
    --------------------------------------------------------------------- */
 const S = {
   profil: 'A', vue: 'accueil', genreChoisi: null,
   checkin: { sommeil: 3, courb: 3, energie: 3 },
-  metrique: 'poids', cantine: { texte: '', moment: 'Déjeuner', analyse: false },
+  metrique: 'poids', ciblee: { groupes: [], finisher: '' }, cantine: { texte: '', moment: 'Déjeuner', analyse: false },
   run: null, iv: null, fin: null, timer: null, wakeLock: null,
 };
 
@@ -1592,6 +1741,11 @@ function vueAccueil() {
   <div class="card">
     <div class="label">Compléments et eau</div>
     <button class="btn ${jour.creatine ? '' : 'primaire'}" data-a="creatine">${jour.creatine ? '✔ Créatine prise (3–5 g)' : 'Prendre la créatine (3–5 g)'}</button>
+    <div class="row2">
+      <button class="btn ${jour.omega3 ? '' : 'primaire'}" data-a="complement" data-c="omega3">${jour.omega3 ? '✔ Oméga-3' : 'Oméga-3'}<small class="sous">pendant un repas</small></button>
+      <button class="btn ${jour.magnesium ? '' : 'primaire'}" data-a="complement" data-c="magnesium">${jour.magnesium ? '✔ Magnésium' : 'Magnésium'}<small class="sous">le soir</small></button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-bottom:0">Doses : suis l'étiquette de tes produits.</p>
     <div class="row entre" style="margin-top:14px"><b>Eau</b><span>${nf(jour.eau / 1000, 2)} L / ${nf(nut.b.eau / 1000, 1)} L</span></div>
     <div class="barre bleu"><i style="width:${eauPct}%"></i></div>
     <div class="row3"><button class="btn petit" data-a="eau" data-ml="-250">−25 cl</button><button class="btn petit" data-a="eau" data-ml="250">+25 cl</button><button class="btn petit" data-a="eau" data-ml="500">+50 cl</button></div>
@@ -1611,6 +1765,21 @@ function vueAccueil() {
 }
 
 /* ----- Séance ----- */
+function htmlCiblee() {
+  const C = S.ciblee;
+  const sess = C.groupes.length ? construireCiblee(S.profil, C.groupes, C.finisher, S.checkin) : null;
+  const dispo = new Set(materielDispo());
+  return `<div class="card">
+    <div class="label">Séance ciblée (muscles + matériel)</div>
+    <p class="muted" style="margin-top:0">Choisis un ou plusieurs groupes. L'appli compose la séance avec ton matériel et te propose la charge à utiliser.</p>
+    <div class="chips">${Object.entries(GROUPES).map(([k, v]) => `<button class="chip ${C.groupes.includes(k) ? 'actif' : ''}" data-a="cib-groupe" data-g="${k}">${v}</button>`).join('')}</div>
+    <div class="muted" style="margin-top:12px">Finisher cardio</div>
+    <div class="chips">${[['', 'Aucun'], ...Object.entries(FINISHERS).filter(([, f]) => dispo.has(f.mat)).map(([k, f]) => [k, f.nom.replace('Finisher : ', '')])].map(([k, v]) => `<button class="chip ${C.finisher === k ? 'actif' : ''}" data-a="cib-fin" data-f="${k}">${esc(v)}</button>`).join('')}</div>
+    ${sess ? `<ul class="liste" style="margin-top:12px">${sess.exos.map((e) => `<li><div><b>${esc(e.nom)}</b>${e.charge ? `<div class="muted">${e.chargeDepart ? 'Charge proposée : ' + nf(e.chargeDepart, 1) + ' kg' : 'Charge à choisir'}</div>` : e.note ? `<div class="muted">${esc(e.note)}</div>` : ''}</div><span class="muted" style="white-space:nowrap">${e.s} × ${e.min === e.cible ? e.cible : e.min + '–' + e.cible} ${unite(e.u)}</span></li>`).join('')}</ul>
+    ${sess.exos.length ? `<button class="btn primaire xl" data-a="cib-go">Commencer la séance ciblée</button>` : '<p class="muted">Aucun exercice possible avec ton matériel : vérifie « Mon matériel » dans Plus.</p>'}` : ''}
+  </div>`;
+}
+
 function vueSeance() {
   const p = S.profil;
   const genre = S.genreChoisi || prochainGenre(p);
@@ -1635,6 +1804,7 @@ function vueSeance() {
     <button class="btn" data-a="matin-choix">Séance du matin (cardio, abdos, étirements)</button>
     <div class="row2"><button class="btn" data-a="mission-choix">Mode mission</button><button class="btn" data-a="mobilite">Mobilité</button></div>
   </div>
+  ${htmlCiblee()}
   <div class="card">
     <div class="label">Dernières séances</div>
     ${hist.length ? `<ul class="liste">${hist.map((s) => `<li><div><b>${esc(s.genre)}</b> <span class="muted">${fmtDate(s.date)}</span>
@@ -1793,6 +1963,8 @@ function vueCantine() {
       <button class="chip ${nut.jour.entrainement ? 'actif' : ''}" data-a="type-jour" data-e="1">Jour d'entraînement</button>
       <button class="chip ${!nut.jour.entrainement ? 'actif' : ''}" data-a="type-jour" data-e="0">Jour de repos</button>
     </div>
+    ${window.CaliAndroid && window.CaliAndroid.photoMenu ? `<div class="row2"><button class="btn primaire" data-a="photo-menu" data-s="camera">📷 Photo du menu</button><button class="btn" data-a="photo-menu" data-s="galerie">🖼 Depuis la galerie</button></div>
+    <p class="muted" style="font-size:12px">Lecture faite sur le téléphone, sans Internet. Prends le menu bien à plat, en entier et bien éclairé.</p>` : ''}
     <label class="champ">Écris ou dicte le menu (sépare par des virgules, « ou » pour les choix)</label>
     <textarea id="menu" placeholder="Ex : carottes râpées, sauté de porc ou colin, frites ou haricots verts, yaourt ou tarte aux pommes">${esc(C.texte)}</textarea>
     <button class="btn primaire xl" data-a="analyser">Analyser le menu</button>
@@ -1869,6 +2041,12 @@ function vuePlus() {
   </div>
 
   <div class="card">
+    <div class="label">Mon matériel</div>
+    <p class="muted" style="margin-top:0">Les séances ciblées n'utilisent que ce qui est coché.</p>
+    <div class="chips">${Object.entries(MATERIEL).map(([k, v]) => `<button class="chip ${materielDispo().includes(k) ? 'actif' : ''}" data-a="materiel" data-m="${k}">${esc(v)}</button>`).join('')}</div>
+  </div>
+
+  <div class="card">
     <div class="label">Coach vocal</div>
     <p class="muted">Annonce chaque exercice, la moitié, le compte à rebours et la fin, avec des encouragements. Monte le volume média du téléphone.</p>
     <div class="row2"><button class="btn ${Voix.actif() ? 'primaire' : ''}" data-a="voix">${Voix.actif() ? '🔊 Voix activée' : '🔇 Voix coupée'}</button><button class="btn" data-a="voix-test">Tester</button></div>
@@ -1883,7 +2061,7 @@ function vuePlus() {
     <p class="muted">Rappel créatine à l’ouverture de l’appli après midi si elle n’est pas cochée.</p>
     <button class="btn" data-a="notifs">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✔ Notifications activées' : 'Activer les notifications'}</button>
   </div>`}
-  <p class="muted" style="text-align:center;font-size:13px">Cali v2.1 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Cali v2.2 · 100 % hors ligne · données stockées sur ce téléphone</p>`;
 }
 
 /* ----- Écrans plein écran : séance guidée, intervalles, fin ----- */
@@ -1955,32 +2133,38 @@ function htmlRun() {
     <div>${esc(r.seance.genre)} · ${r.i + 1}/${r.seance.exos.length}</div>
     <button class="btn-ic" data-a="run-passer" aria-label="Exercice suivant">⇥</button></div>
   <div class="run-corps">
-    <div class="label">${e.fam ? `${esc(FAM[e.fam].nom)} · palier ${e.palier + 1}` : 'Complément'}</div>
+    <div class="label">${e.fam ? `${esc(FAM[e.fam].nom)} · palier ${e.palier + 1}` : e.groupe ? esc(e.groupe) + (e.charge ? ' · avec charge' : '') : 'Complément'}</div>
     <h2 class="run-nom">${esc(e.nom)}</h2>
     <div class="run-obj">${e.s} séries × ${e.min}–${e.cible} ${unite(e.u)}</div>
     ${e.note ? `<div class="run-note">${esc(e.note)}</div>` : ''}
     ${htmlDemo(e.nom)}
-    <div class="series">${Array.from({ length: e.s }, (_, k) => `<span class="serie ${k < faites ? 'faite' : k === faites ? 'cours' : ''}">${k < faites ? e.series[k] : 'S' + (k + 1)}</span>`).join('')}</div>
+    ${e.charge && e.chargeMsg ? `<div class="charge-msg">${esc(e.chargeMsg)}</div>` : ''}
+    <div class="series">${Array.from({ length: e.s }, (_, k) => `<span class="serie ${k < faites ? 'faite' : k === faites ? 'cours' : ''}">${k < faites ? e.series[k] + (e.charges && e.charges[k] ? `<small>${nf(e.charges[k], 1)}kg</small>` : '') : 'S' + (k + 1)}</span>`).join('')}</div>
     <div class="stepper"><button data-a="run-pas" data-d="-1">−</button>
       <div class="val"><span id="run-val">${r.valeur}</span><small>${unite(e.u)}</small></div>
       <button data-a="run-pas" data-d="1">+</button></div>
+    ${e.charge ? `<div class="stepper charge"><button data-a="run-charge" data-d="-1">−</button>
+      <div class="val"><span id="run-charge">${nf(r.charge || 0, 1)}</span><small>kg</small></div>
+      <button data-a="run-charge" data-d="1">+</button></div>` : ''}
     ${e.u === 's' ? `<button class="btn" data-a="run-chrono">${chronoActif ? '■ Arrêter le chrono' : '▶ Lancer le chrono'}</button>` : ''}
   </div>
   <button class="btn primaire xl" data-a="run-valider">Valider la série ${Math.min(faites + 1, e.s)}</button>`;
 }
 
-function demarrerSeance() {
+function demarrerSeance(sessImposee) {
   const p = S.profil;
-  const sess = construireSeance(p, S.genreChoisi || prochainGenre(p), S.checkin);
+  const sess = sessImposee || construireSeance(p, S.genreChoisi || prochainGenre(p), S.checkin);
   if (!sess.exos.length) return toast('Aucun exercice disponible');
   const e0 = sess.exos[0];
   Voix.dire(`C'est parti ! Premier exercice : ${e0.nom}. ${e0.s} séries de ${e0.min} à ${e0.cible} ${e0.u === 's' ? 'secondes' : 'répétitions'}.`);
   S.run = {
     debut: Date.now(), i: 0, chrono: null,
     seance: { type: 'seance', profil: p, date: auj(), heure: new Date().toTimeString().slice(0, 5), genre: sess.genre,
-      checkin: { ...S.checkin }, ajustement: sess.ajust.delta, decharge: sess.decharge, exos: sess.exos.map((e) => ({ ...e, series: [] })) },
-    valeur: sess.exos[0].cible,
+      checkin: { ...S.checkin }, ajustement: sess.ajust.delta, decharge: sess.decharge, groupes: sess.groupes,
+      exos: sess.exos.map((e) => ({ ...e, series: [], charges: e.charge ? [] : undefined })) },
+    valeur: sess.exos[0].cible, charge: sess.exos[0].chargeDepart || 0,
   };
+  if (!S.run.seance.groupes) delete S.run.seance.groupes;
   garderEcran(true);
   rendreOverlay();
 }
@@ -1989,6 +2173,7 @@ function runSuivant(annoncer = true) {
   if (r.i < r.seance.exos.length - 1) {
     r.i++;
     r.valeur = r.seance.exos[r.i].cible;
+    r.charge = r.seance.exos[r.i].chargeDepart || 0;
     const e = r.seance.exos[r.i];
     if (annoncer) Voix.dire(`${e.nom}. ${e.s} séries de ${e.min} à ${e.cible} ${e.u === 's' ? 'secondes' : 'répétitions'}.`);
     rendreOverlay();
@@ -2142,7 +2327,7 @@ function htmlFin() {
   <div style="padding:16px 0">
     <h2>Séance terminée</h2>
     <p class="muted">${f.duree} min${vol ? ' · ' + vol + ' répétitions' : ''}${s.tours ? ' · ' + s.tours + ' tour(s)' : ''}</p>
-    ${s.exos.length ? `<ul class="liste">${s.exos.map((e) => `<li><span>${esc(e.nom)}</span><span class="muted">${e.series.length ? e.series.join(' · ') + ' ' + unite(e.u) : 'passé'}</span></li>`).join('')}</ul>` : ''}
+    ${s.exos.length ? `<ul class="liste">${s.exos.map((e) => `<li><span>${esc(e.nom)}</span><span class="muted">${e.series.length ? e.series.map((v, k) => v + (e.charges && e.charges[k] ? '×' + nf(e.charges[k], 1) + 'kg' : '')).join(' · ') + (e.charges ? '' : ' ' + unite(e.u)) : 'passé'}</span></li>`).join('')}</ul>` : ''}
     ${cardiosDe(s).map((c, i) => `<div class="label" style="margin-top:12px">${esc(MACHINES[c.machine].nom)} · ${c.minutes} min</div><div class="grille2">
       <div><label class="champ">Distance (km, facultatif)</label><input id="fin-dist-${i}" type="number" inputmode="decimal" step="0.01"></div>
       <div><label class="champ">Calories machine</label><input id="fin-kcal-${i}" type="number" inputmode="numeric"></div></div>`).join('')}
@@ -2164,7 +2349,7 @@ async function sauverFin() {
   if (!s.cardios) delete s.cardios;
   if (!s.abdosTours) delete s.abdosTours;
   s.exos = (s.exos || []).filter((e) => e.series.length);
-  s.exos.forEach((e) => { delete e.repos; });
+  s.exos.forEach((e) => { delete e.repos; delete e.chargeMsg; delete e.chargeDepart; if (!e.charges) delete e.charges; });
   let validations = [];
   if (s.exos.some((e) => e.fam)) {
     const niv = niveaux(s.profil);
@@ -2205,6 +2390,11 @@ const ACTIONS = {
     r.valeur = Math.max(0, r.valeur + (+d.d) * (e.u === 's' ? 5 : 1));
     $('#run-val').textContent = r.valeur;
   },
+  'run-charge': (d) => {
+    const r = S.run; const e = r.seance.exos[r.i];
+    r.charge = Math.max(0, arrondi((r.charge || 0) + (+d.d) * (e.inc || 2.5), 2));
+    $('#run-charge').textContent = nf(r.charge, 1);
+  },
   'run-chrono': () => {
     const r = S.run;
     if (r.chrono == null) {
@@ -2224,6 +2414,7 @@ const ACTIONS = {
     const r = S.run; const e = r.seance.exos[r.i];
     if (r.chrono != null) { stopChrono(r); r.valeur = Math.floor((Date.now() - r.chrono) / 1000); r.chrono = null; }
     e.series.push(r.valeur);
+    if (e.charge) e.charges.push(r.charge || 0);
     if (e.series.length < e.s) {
       Voix.dire(`${hasard(MOTIV.serie)} Repos ${dureeParlee(e.repos)}.`);
       rendreOverlay(); lancerRepos(e.repos, () => rendreOverlay());
@@ -2232,6 +2423,19 @@ const ACTIONS = {
       Voix.dire(`Exercice terminé, bravo ! Repos. Ensuite : ${suiv.nom}, ${suiv.s} séries.`);
       runSuivant(false); lancerRepos(Math.min(90, e.repos), () => rendreOverlay());
     } else terminerRun();
+  },
+  'cib-groupe': (d) => { const g = S.ciblee.groupes; const i = g.indexOf(d.g); if (i >= 0) g.splice(i, 1); else g.push(d.g); rendre(); },
+  'cib-fin': (d) => { S.ciblee.finisher = d.f; rendre(); },
+  'cib-go': () => {
+    const sess = construireCiblee(S.profil, S.ciblee.groupes, S.ciblee.finisher, S.checkin);
+    if (!sess.exos.length) return toast('Aucun exercice possible');
+    demarrerSeance(sess);
+  },
+  'materiel': (d) => {
+    const m = materielDispo(); const i = m.indexOf(d.m);
+    if (i >= 0) m.splice(i, 1); else m.push(d.m);
+    try { localStorage.setItem('cali-materiel', JSON.stringify(m)); } catch (e) { /* rien */ }
+    rendre();
   },
   'run-passer': () => { stopChrono(S.run); S.run.chrono = null; S.run.annonce = null; runSuivant(); },
   'run-quitter': () => {
@@ -2314,6 +2518,7 @@ const ACTIONS = {
     const it = store.get(d.id);
     if (it && confirm('Supprimer ?')) { await store.supprimer(it); rendre(); }
   },
+  complement: async (d) => { const j = jourDe(S.profil, auj()); await majJour(S.profil, auj(), { [d.c]: !j[d.c] }); rendre(); },
   creatine: async () => { const j = jourDe(S.profil, auj()); await majJour(S.profil, auj(), { creatine: !j.creatine }); rendre(); },
   eau: async (d) => { const j = jourDe(S.profil, auj()); await majJour(S.profil, auj(), { eau: Math.max(0, j.eau + (+d.ml)) }); rendre(); },
   shaker: async (d) => { const j = jourDe(S.profil, auj()); await majJour(S.profil, auj(), { shakers: Math.max(0, j.shakers + (+d.d)) }); rendre(); },
@@ -2325,6 +2530,26 @@ const ACTIONS = {
     S.cantine.analyse = true; rendre();
     const res = document.querySelector('#v-cantine .card:nth-of-type(3)');
     if (res) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'photo-menu': (d, el) => {
+    S.cantine.texte = val('menu');
+    const id = 'o' + Date.now();
+    el.textContent = 'Lecture en cours…';
+    Ocr.attentes[id] = (r) => {
+      if (r.erreur) { toast(r.erreur); rendre(); return; }
+      const { texte, nb } = nettoyerOcr(r.texte || '');
+      if (!nb) {
+        S.cantine.texte = (r.texte || '').trim();
+        S.cantine.analyse = false;
+        toast(S.cantine.texte ? 'Aucun plat reconnu : corrige le texte puis analyse' : 'Aucun texte lu : reprends la photo de plus près');
+      } else {
+        S.cantine.texte = texte; S.cantine.analyse = true;
+        toast(`${nb} ligne(s) de menu reconnue(s) : vérifie et ajuste si besoin`);
+        Voix.dire(`Menu lu. ${nb} plats trouvés.`, false);
+      }
+      rendre();
+    };
+    try { window.CaliAndroid.photoMenu(d.s, id); } catch (e) { delete Ocr.attentes[id]; toast('Appareil photo indisponible'); rendre(); }
   },
   classer: async (d) => {
     const cat = document.querySelector(`[data-inc-cat="${CSS.escape(d.t)}"]`).value;
